@@ -138,20 +138,18 @@ imeth	char	*gGets(char *buf, int sz)
 		return gGets(iTmpFile, buf, sz);
 	else
 	{
+		long	n = iSize - iCurrentOffset;
+
 		if (iCurrentOffset >= iSize  ||  sz < 1)
 			return NULL;
-		tmpBuffer = memchr(iBuffer + iCurrentOffset, '\n', iSize - iCurrentOffset);
-		/* we never found a newline */
-		if (tmpBuffer == NULL)
-			buf[gRead(self, buf, sz - 1)] = 0x00;
-		else if (tmpBuffer - (iBuffer + iCurrentOffset) <= sz - 1)
-		{
-			int	len = tmpBuffer - (iBuffer + iCurrentOffset);
-			gRead(self, buf, len + 1);
-			buf[len] = 0x00;
-		}
-		else
-			buf[gRead(self, buf, sz - 1)] = 0x00;
+		/*  as fgets (file mode): up to sz-1 bytes, through the newline if
+		    it fits, otherwise the newline is left for the next call  */
+		tmpBuffer = memchr(iBuffer + iCurrentOffset, '\n', n);
+		if (tmpBuffer)
+			n = tmpBuffer - (iBuffer + iCurrentOffset) + 1;
+		if (n > sz - 1)
+			n = sz - 1;
+		buf[gRead(self, buf, (unsigned) n)] = 0x00;
 
 		return buf;
 	}

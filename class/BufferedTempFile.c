@@ -160,20 +160,18 @@ imeth char * BufferedTempFile_im_gGets(object self, char *buf, int sz)
 		return gGets(iv->iTmpFile, buf, sz); 
 	else 
 	{ 
+		long n = iv->iSize - iv->iCurrentOffset; 
+
 		if (iv->iCurrentOffset >= iv->iSize || sz < 1) 
 			return NULL; 
-		tmpBuffer = memchr(iv->iBuffer + iv->iCurrentOffset, '\n', iv->iSize - iv->iCurrentOffset); 
 
-		if (tmpBuffer == NULL) 
-			buf[gRead(self, buf, sz - 1)] = 0x00; 
-		else if (tmpBuffer - (iv->iBuffer + iv->iCurrentOffset) <= sz - 1) 
-		{ 
-			int len = tmpBuffer - (iv->iBuffer + iv->iCurrentOffset); 
-			gRead(self, buf, len + 1); 
-			buf[len] = 0x00; 
-		} 
-		else 
-			buf[gRead(self, buf, sz - 1)] = 0x00; 
+
+		tmpBuffer = memchr(iv->iBuffer + iv->iCurrentOffset, '\n', n); 
+		if (tmpBuffer) 
+			n = tmpBuffer - (iv->iBuffer + iv->iCurrentOffset) + 1; 
+		if (n > sz - 1) 
+			n = sz - 1; 
+		buf[gRead(self, buf, (unsigned) n)] = 0x00; 
 
 		return buf; 
 	} 
@@ -269,7 +267,7 @@ imeth int BufferedTempFile_im_gFlush(object self)
 } 
 
 
-#line 273 "BufferedTempFile.c"
+#line 271 "BufferedTempFile.c"
 
 objrtn	BufferedTempFile_initialize(void)
 {
