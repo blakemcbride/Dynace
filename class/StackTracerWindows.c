@@ -154,6 +154,7 @@ static void unlock_file(int h)
 	if (h != -1) { 
 		lseek(h, 0L, SEEK_SET); 
 		_locking(h, _LK_UNLCK, 1L); 
+		close(h); 
 	} 
 } 
 
@@ -281,7 +282,7 @@ static void init_class()
 	StackTracer_cv->_SymGetLineFromAddr = (SYMGETLINEFROMADDRPROC)GetProcAddress( hModImagehlp, 
 		"SymGetLineFromAddr" ); 
 
-#line 263 "StackTracerWindows.d"
+#line 264 "StackTracerWindows.d"
 	StackTracer_cv->_SymSetOptions = (SYMSETOPTIONSPROC)GetProcAddress( hModImagehlp, 
 		"SymSetOptions" ); 
 	if ( !StackTracer_cv->_SymSetOptions ) 
@@ -549,7 +550,7 @@ PMETHOD void pImagehlpStackWalk(object self, LPTSTR szText, PCONTEXT pContext)
 
 		if ( 0 == sf.AddrFrame.Offset ) 
 			break; 
-#line 539 "StackTracerWindows.d"
+#line 540 "StackTracerWindows.d"
 		pSymbol->SizeOfStruct = sizeof(symbolBuffer); 
 		pSymbol->MaxNameLength = 512; 
 
@@ -563,7 +564,7 @@ PMETHOD void pImagehlpStackWalk(object self, LPTSTR szText, PCONTEXT pContext)
 
 		if (StackTracer_cv->_SymGetLineFromAddr) 
 		{ 
-#line 556 "StackTracerWindows.d"
+#line 557 "StackTracerWindows.d"
 			dwTempDis = 0; 
 			while ( FALSE == StackTracer_cv->_SymGetLineFromAddr (GetCurrentProcess(), 
 				sf.AddrPC.Offset - dwTempDis, &symDisplacement, &line) ) 
@@ -607,7 +608,7 @@ PMETHOD void pImagehlpStackWalk(object self, LPTSTR szText, PCONTEXT pContext)
 	} 
 #endif 
 
-#line 598 "StackTracerWindows.d"
+#line 599 "StackTracerWindows.d"
 	} 
 
 PMETHOD void pGenerateExceptionReport(object self, LPTSTR szText, PEXCEPTION_POINTERS pExceptionInfo)
@@ -751,7 +752,7 @@ imeth void StackTracer_im_gStackDump(object self, char *pszMessage)
 } 
 
 
-#line 755 "StackTracerWindows.c"
+#line 756 "StackTracerWindows.c"
 
 objrtn	StackTracer_initialize(void)
 {

@@ -126,6 +126,7 @@ static	void	unlock_file(int h)
 	if (h != -1) {
 		lseek(h, 0L, SEEK_SET);
 		_locking(h, _LK_UNLCK, 1L);
+		close(h);	//  lock_file opens it for each message
 	}
 }
 
