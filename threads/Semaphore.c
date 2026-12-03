@@ -126,11 +126,13 @@ PMETHOD objrtn Release(object self, int cnt)
 	object thread; 
 
 	INHIBIT_THREADER; 
-	iv->iCount += cnt; 
-	if (iv->iCount > iv->iMaximum) 
+
+	if (cnt > iv->iMaximum - iv->iCount) 
 		iv->iCount = iv->iMaximum; 
-	else if (iv->iCount < 0) 
+	else if (cnt < -iv->iCount) 
 		iv->iCount = 0; 
+	else 
+		iv->iCount += cnt; 
 	while (iv->iCount > 0 && iv->iWaiting_threads && (thread = gFirst(iv->iWaiting_threads))) { 
 		gDisposeFirst(iv->iWaiting_threads); 
 		gReleaseSemaphore(thread); 
@@ -243,7 +245,7 @@ imeth objrtn Semaphore_im_gCopy(object self)
 } 
 
 
-#line 247 "Semaphore.c"
+#line 249 "Semaphore.c"
 
 objrtn	Semaphore_initialize(void)
 {

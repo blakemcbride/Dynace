@@ -101,11 +101,13 @@ imeth	gRelease : Release (object self, int cnt)
 	object	thread;
 
 	INHIBIT_THREADER;
-	iCount += cnt;
-	if (iCount > iMaximum)
+	/*  0 <= iCount <= iMaximum, so neither test can overflow  */
+	if (cnt > iMaximum - iCount)
 		iCount = iMaximum;
-	else if (iCount < 0)
+	else if (cnt < -iCount)
 		iCount = 0;
+	else
+		iCount += cnt;
 	while (iCount > 0  &&  iWaiting_threads  &&  (thread = gFirst(iWaiting_threads)))  {
 		gDisposeFirst(iWaiting_threads);
 		gReleaseSemaphore(thread);
