@@ -182,7 +182,8 @@ imeth long BufferedTempFile_im_gAdvance(object self, long n)
 	if (iv->iTmpFile) 
 		return gAdvance(iv->iTmpFile, n); 
 	else 
-		if (n > iv->iSize - iv->iCurrentOffset) 
+
+		if (n > iv->iSize - iv->iCurrentOffset || n < -(long) iv->iCurrentOffset) 
 		return 0; 
 	else 
 	{ 
@@ -198,7 +199,7 @@ imeth long BufferedTempFile_im_gRetreat(object self, long n)
 	if (iv->iTmpFile) 
 		return gRetreat(iv->iTmpFile, n); 
 	else 
-		if (n > iv->iCurrentOffset) 
+		if (n > iv->iCurrentOffset || n < -(long) (iv->iSize - iv->iCurrentOffset)) 
 		return 0; 
 	else 
 	{ 
@@ -213,6 +214,8 @@ imeth long BufferedTempFile_im_gSeek(object self, long n)
 		return gSeek(iv->iTmpFile, n); 
 	else 
 	{ 
+		if (n < 0) 
+			return 0L; 
 		iv->iCurrentOffset = min(n, iv->iBufSize); 
 		return min(n, iv->iBufSize); 
 	} 
@@ -263,11 +266,11 @@ imeth void * BufferedTempFile_im_gPointerValue(object self)
 
 imeth int BufferedTempFile_im_gFlush(object self)
 { BufferedTempFile_iv_t *iv = GetIVs(BufferedTempFile, self);
-	return iv->iTmpFile ? gFlush(iv->iTmpFile) : iv->iSize; 
+	return iv->iTmpFile ? gFlush(iv->iTmpFile) : 0; 
 } 
 
 
-#line 271 "BufferedTempFile.c"
+#line 274 "BufferedTempFile.c"
 
 objrtn	BufferedTempFile_initialize(void)
 {

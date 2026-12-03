@@ -160,7 +160,8 @@ imeth	long	gAdvance(long n)
 	if (iTmpFile)
 		return gAdvance(iTmpFile, n);
 	else
-		if (n > iSize - iCurrentOffset)
+		/*  as File: 0 (without moving) for a target outside the data  */
+		if (n > iSize - iCurrentOffset  ||  n < -(long) iCurrentOffset)
 			return 0;
 		else
 		{
@@ -176,7 +177,7 @@ imeth	long	gRetreat(long n)
 	if (iTmpFile)
 		return gRetreat(iTmpFile, n);
 	else
-		if (n > iCurrentOffset)
+		if (n > iCurrentOffset  ||  n < -(long) (iSize - iCurrentOffset))
 			return 0;
 		else
 		{
@@ -191,6 +192,8 @@ imeth	long	gSeek(long n)
 		return gSeek(iTmpFile, n);
 	else
 	{
+		if (n < 0)	/*  as File: 0 without moving  */
+			return 0L;
 		iCurrentOffset = min(n, iBufSize);
 		return min(n, iBufSize);
 	}
@@ -241,5 +244,5 @@ imeth	void	*gPointerValue()
 
 imeth	int	gFlush()
 {
-	return iTmpFile ? gFlush(iTmpFile) : iSize;
+	return iTmpFile ? gFlush(iTmpFile) : 0;	/*  0 is success, as fflush  */
 }
