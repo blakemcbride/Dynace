@@ -99,6 +99,7 @@ typedef struct  _OutputStream_iv_t  {
 
 
 extern objrtn open_file(char *file,char *mode, int real_quiet); 
+extern void close_output(object fobj); 
 
 extern int ErrorCode, LineDirectives; 
 
@@ -140,7 +141,7 @@ cmeth objrtn OutputStream_cm_gNewWithStrStr(object self, char *file, char *ifile
 #endif 
 
 
-#line 118 "OutputStream.d"
+#line 119 "OutputStream.d"
 	iv->iStream = file ? open_file(file, WMODE, 0) : (object) NULL; 
 	iv->iOutputList = gNew(LinkList); 
 	iv->iRLine = iv->iOLine = 1L; 
@@ -185,7 +186,7 @@ static int do_var_sub(ivType *iv)
 
 #ifdef CONVERT_SUPER 
 
-#line 166 "OutputStream.d"
+#line 167 "OutputStream.d"
 static objrtn make_arg(object frst, object lst, int *simple) 
 { 
 	object arg; 
@@ -207,7 +208,7 @@ static objrtn make_arg(object frst, object lst, int *simple)
 	return arg; 
 } 
 
-#line 191 "OutputStream.d"
+#line 192 "OutputStream.d"
 #define OUTT(t) if (tkn) gAddBefore(tkn, t); else gAddLast(iv->iOutputList, t) 
 
 
@@ -412,7 +413,7 @@ static int convert_super(ivType *iv)
 #endif 
 
 
-#line 396 "OutputStream.d"
+#line 397 "OutputStream.d"
 imeth int OutputStream_im_gFlush(object self)
 { OutputStream_iv_t *iv = GetIVs(OutputStream, self);
 	int i, pp, endif; 
@@ -430,7 +431,7 @@ imeth int OutputStream_im_gFlush(object self)
 #endif 
 
 
-#line 412 "OutputStream.d"
+#line 413 "OutputStream.d"
 		tkn = gFirst(iv->iOutputList); 
 	if (tkn && iv->iILine && iv->iOLine != iv->iILine) 
 		if (iv->iILine > iv->iOLine && iv->iILine < iv->iOLine+5) 
@@ -506,7 +507,7 @@ imeth objrtn OutputStream_im_gFlushm(object self)
 #endif 
 
 
-#line 486 "OutputStream.d"
+#line 487 "OutputStream.d"
 		for (tkn=gFirst(iv->iOutputList) ; tkn ; tkn=gFirst(iv->iOutputList)) { 
 		iv->iILine = gLineNumber(tkn); 
 		if (iv->iILine && iv->iOLine != iv->iILine) { 
@@ -568,7 +569,7 @@ imeth objrtn OutputStream_im_gDispose(object self)
 { OutputStream_iv_t *iv = GetIVs(OutputStream, self);
 	gFlush(self); 
 	if (iv->iStream) 
-		gDispose(iv->iStream); 
+		close_output(iv->iStream); 
 	gDispose(iv->iSFile); 
 	gDispose(iv->iTFile); 
 	gDeepDispose(iv->iOutputList); 
@@ -667,7 +668,7 @@ imeth int OutputStream_im_vPrintf(object self, char *fmt, va_list _rest_)
 	return r; 
 } 
 
-#line 671 "OutputStream.c"
+#line 672 "OutputStream.c"
 
 static	int	OutputStream_ifm_vPrintf(object self, char *fmt, ...)
 {
@@ -681,7 +682,7 @@ static	int	OutputStream_ifm_vPrintf(object self, char *fmt, ...)
 
 
 
-#line 646 "OutputStream.d"
+#line 647 "OutputStream.d"
 imeth objrtn OutputStream_im_gSetOSVars(object self, object cname, object cvs, object ivs)
 { OutputStream_iv_t *iv = GetIVs(OutputStream, self);
 	if (iv->iCName != cname) 
@@ -725,7 +726,7 @@ imeth objrtn OutputStream_im_gForceLineDirective(object self)
 } 
 
 
-#line 729 "OutputStream.c"
+#line 730 "OutputStream.c"
 
 objrtn	OutputStream_initialize(void)
 {

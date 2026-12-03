@@ -135,6 +135,7 @@ static	char	Sfile2[PATHSZ];  /*  split .c file file name  */
 static	object	NoValue;
 
 objrtn	open_file(char *file, char *mode, int real_quiet);
+void	close_output(object fobj);
 char	*trunc_mname(char *mname);
 
 static	void	add_generic(object generics, object gn, object proto, int check);
@@ -585,6 +586,26 @@ static	void	removeObj(object classes, object generics, char *sym)
 	gDeepDisposeObj(classes, s);
 	gDeepDisposeObj(generics, s);
 	DISPOSE(s);
+}
+
+/*  Close an output file opened with open_file.  A write error (a full disk,
+    say) is reported, and the truncated file is removed so that make won't
+    take it as up to date.  */
+
+void	close_output(object fobj)
+{
+	FILE	*fp = (FILE *) gPointerValue(fobj);
+	char	name[1024];
+	int	bad;
+
+	sfmt(name, sizeof name, "%s", gName(fobj));
+	bad = fp  &&  (fflush(fp)  ||  ferror(fp));
+	gDispose(fobj);
+	if (bad)  {
+		ErrorCode = 1;
+		vPrintf(stdoutStream, "Error writing %s\n", name);
+		remove(name);
+	}
 }
 
 objrtn	open_file(char *file, char *mode, int real_quiet)
@@ -1167,7 +1188,7 @@ make_libscheme(object	classes,
 
 	gPuts(fobj, "\n\n\n");
 
-	gDispose(fobj);
+	close_output(fobj);
 }
 
 static char *get_java_type(char *type)
@@ -1464,7 +1485,7 @@ make_java_generic_impl(object	classes,
 	}
 
 	gPuts(fobj, "}\n");
-	gDispose(fobj);
+	close_output(fobj);
 	DEEPDISPOSE(links);
 }
 
@@ -1502,7 +1523,7 @@ make_java_class_ref(object	classes,
 		vPrintf(fJavaClass, "\tpublic static DynaceObject %s = (DynaceObject)DynaceClass.getDynaceClass(\"%s\");\n", name, name);
 	}
 	vPrintf(fJavaClass, "}\n");
-	gDispose(fJavaClass);
+	close_output(fJavaClass);
 }
 
 static	void
@@ -1535,7 +1556,7 @@ make_java_c(object	classes,
 		vPrintf(fobj, "\t%s;\n", name);
 	}
 	vPrintf(fobj, "}\n");
-	gDispose(fobj);
+	close_output(fobj);
 }
 
 static	void
@@ -1855,7 +1876,7 @@ make_mzscheme(object	classes,
 	}
 	gPuts(fobj, "}\n\n");
 
-	gDispose(fobj);
+	close_output(fobj);
 
 	if (needMacros)
 		make_mzscheme_macros(generics, file);
@@ -1890,7 +1911,7 @@ make_mzscheme_macros(object	generics,
 	}
 	gPuts(fobj, "\n\n");
 
-	gDispose(fobj);
+	close_output(fobj);
 }
 
 static	void
@@ -2169,7 +2190,7 @@ make_javascript(object	classes,
 	}
 	gPuts(fobj, "}\n\n");
 
-	gDispose(fobj);
+	close_output(fobj);
 }
 
 static	void
@@ -2336,7 +2357,7 @@ make_h(object	classes,
 	vPrintf(fobj, "#endif\t/*  %s  */\n\n\n", macro);
 #endif
 	
-	gDispose(fobj);
+	close_output(fobj);
 }
 
 static	void	make_c(object	classes,
@@ -2542,7 +2563,7 @@ static	void	make_c(object	classes,
 	gPuts(fobj, "}\n");
 	gPuts(fobj, "#endif\n\n\n");
 #endif
-	gDispose(fobj);
+	close_output(fobj);
 }
 
 /*  The following function creates the carry over generics.c file  */
@@ -2717,7 +2738,7 @@ static	void	make_c2(object	generics,
 	gPuts(fobj, "}\n");
 	gPuts(fobj, "#endif\n\n\n");
 #endif
-	gDispose(fobj);
+	close_output(fobj);
 }
 
 static	void
@@ -4828,7 +4849,7 @@ pp_gen_iv(char		*file,
 
 	vPrintf(sobj, "#endif\t/*  %s  */\n\n\n", macro);
 
-	gDispose(sobj);
+	close_output(sobj);
 }
 
 static	void
@@ -4861,7 +4882,7 @@ pp_gen_cv(char		*file,
 
 	vPrintf(sobj, "#endif\t/*  %s  */\n\n\n", macro);
 
-	gDispose(sobj);
+	close_output(sobj);
 }
 
 static	void	pp_gen_links(char   type,

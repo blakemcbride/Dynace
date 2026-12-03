@@ -76,6 +76,7 @@ defclass OutputStream  {
 
 
 extern	objrtn open_file(char *file,char *mode, int real_quiet);
+extern	void	close_output(object fobj);
 
 extern	int	ErrorCode, LineDirectives;
 
@@ -544,7 +545,7 @@ imeth	object	gDispose, gDeepDispose ()
 {
 	gFlush(self);
 	if (iStream)
-		gDispose(iStream);
+		close_output(iStream);
 	gDispose(iSFile);
 	gDispose(iTFile);
 	gDeepDispose(iOutputList);
