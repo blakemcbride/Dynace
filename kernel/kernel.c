@@ -257,6 +257,7 @@ static	char	*thread_stack_top(void);
 typedef	struct	_thread_rec  {
 	struct	_thread_rec	*next;
 	char	*top;			/*  top of the thread's stack	*/
+	char	*low;			/*  its lowest address, or NULL	*/
 	char	* volatile sp;		/*  its stack pointer while stopped  */
 	volatile int	stop_req;	/*  the GC has asked it to stop	*/
 	void	* volatile hazard;	/*  method cache it is reading	*/
@@ -3295,16 +3296,29 @@ extern	void	*__libc_stack_end;
 #endif
 
 /*  The top (highest address) of the calling thread's stack, backed off one
-    pointer so a scan never reads past it, or NULL if it can't be found.  */
+    pointer so a scan never reads past it, or NULL if it can't be found.
+    If low isn't NULL, *low is set to the lowest address of the stack, or
+    NULL if that isn't known.  */
 
-LOCAL	char	*os_stack_top(void)
+LOCAL	char	*os_stack_range(char **low)
 {
-	char	*top = NULL;
+	char	*top = NULL, *bot = NULL;
 
 #if	defined(_WIN32)
 	top = (char *) ((NT_TIB *) NtCurrentTeb())->StackBase;
+#if	defined(_WIN32_WINNT)  &&  _WIN32_WINNT >= 0x0602
+	{
+		ULONG_PTR	lo, hi;
+
+		GetCurrentThreadStackLimits(&lo, &hi);
+		bot = (char *) lo;
+	}
+#endif
 #elif defined(__APPLE__)
 	top = (char *) pthread_get_stackaddr_np(pthread_self());
+	/*  some releases understate the main thread's stack size  */
+	if (!pthread_main_np())
+		bot = top - pthread_get_stacksize_np(pthread_self());
 #else
 #if	defined(__linux__)  &&  defined(__GLIBC__)
 	/*  __libc_stack_end bounds only the initial thread's stack.  A child
@@ -3319,8 +3333,10 @@ LOCAL	char	*os_stack_top(void)
 
 		if (!getrlimit(RLIMIT_STACK, &rl)  &&  rl.rlim_cur != RLIM_INFINITY  &&  rl.rlim_cur < max)
 			max = (size_t) rl.rlim_cur;
-		if (here < end  &&  (size_t) (end - here) <= max)
+		if (here < end  &&  (size_t) (end - here) <= max)  {
 			top = end;
+			bot = (size_t) end > max ? end - max : NULL;
+		}
 	}
 #endif
 #if	defined(STACK_GETATTR_NP)  ||  defined(STACK_ATTR_GET_NP)
@@ -3337,8 +3353,10 @@ LOCAL	char	*os_stack_top(void)
 			pthread_attr_destroy(&attr);
 #endif
 		if (!r)  {
-			if (!pthread_attr_getstack(&attr, &addr, &size))
+			if (!pthread_attr_getstack(&attr, &addr, &size))  {
+				bot = (char *) addr;
 				top = (char *) addr + size;
+			}
 			pthread_attr_destroy(&attr);
 		}
 	}
@@ -3346,22 +3364,30 @@ LOCAL	char	*os_stack_top(void)
 	{
 		stack_t	ss;
 
-		if (!pthread_stackseg_np(pthread_self(), &ss))
+		if (!pthread_stackseg_np(pthread_self(), &ss))  {
 			top = (char *) ss.ss_sp;	/*  the top, not the base  */
+			bot = top - ss.ss_size;
+		}
 	}
 #elif	defined(STACK_THR_STKSEGMENT)
 	{
 		stack_t	ss;
 
-		if (!thr_stksegment(&ss))
+		if (!thr_stksegment(&ss))  {
 			top = (char *) ss.ss_sp;	/*  the top, not the base  */
+			bot = top - ss.ss_size;
+		}
 	}
 #endif
 #endif
+	if (low)
+		*low = top ? bot : NULL;
 	if (top)
 		top -= sizeof(char *);
 	return top;
 }
+
+#define	os_stack_top()	os_stack_range(NULL)
 
 /*  The stack beginning passed to InitDynace (normally &argc) only covers the
     part of main's frame below that variable.  The compiler is free to keep
@@ -3566,6 +3592,7 @@ LOCAL	void	register_thread(void)
 	if (!(r = (ThreadRec *) real_calloc(1, sizeof(ThreadRec))))
 		return;
 	r->top = STACK_TOP();
+	(void) os_stack_range(&r->low);
 #ifdef	_WIN32
 	if (!DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(),
 			     &r->h, 0, FALSE, DUPLICATE_SAME_ACCESS))  {
@@ -3675,8 +3702,10 @@ LOCAL	void	mark_threads(void)
 		if (!(sp = r->sp))
 			continue;
 #endif
-		/*  a thread running on some other stack can't be scanned  */
-		if (sp < r->top)
+		/*  A thread running on some other stack (a coroutine or signal
+		    stack) can't be scanned, since its extent isn't known; such a
+		    stack must be registered with gRegisterMemory.  */
+		if (sp < r->top  &&  (!r->low  ||  sp >= r->low))
 			Dynace_cm_gMarkRange(Dynace_c, (char _HUGE_ **) sp, (char _HUGE_ **) r->top);
 	}
 }

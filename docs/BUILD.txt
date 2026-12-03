@@ -219,7 +219,10 @@ handed object references before making any Dynace call should first call
 DynaceRegisterThread().  On Unix the threads are stopped with a signal (SIGPWR
 by default; compile with -DDYNACE_GC_SIGNAL=n to change it).  Registered
 threads must not block that signal, and it can cut short a sleep, select or
-poll in another thread.
+poll in another thread.  The GC scans each thread's own stack.  A thread that
+runs Dynace code on a stack of its own (a makecontext coroutine, a fiber, or a
+signal stack) isn't scanned while it is on that stack, so register such a
+stack with gRegisterMemory.
 
 ================================================================================
 
