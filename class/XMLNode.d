@@ -828,6 +828,7 @@ imeth	gAppendChild(node)
 		iFirstChild = iLastChild = node;
 	}
 	new_iv->iParent = self;
+	iSelfClosing = 0;	/*  it has a child now, so <x/> won't do  */
 	return self;
 }
 
