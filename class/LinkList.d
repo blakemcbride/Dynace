@@ -106,10 +106,10 @@ imeth	gInsertObjAt(lnk, int idx)
 		gAddAfter(self, lnk);  	// beginning
 	else if (idx == -1  ||  idx >= iNelm)
 		gAddBefore(self, lnk);	// end
-	else if (idx > 0)
-		gAddAfter(gNth(self, idx), lnk);
+	else if (idx > 0)	/*  Link's gNth: a subclass's may return values  */
+		gAddAfter(gNth(super, idx), lnk);
 	else
-		gAddBefore(gNth(self, idx+1), lnk);
+		gAddBefore(gNth(super, idx+1), lnk);
 	LEAVECRITICALSECTION(iCS);
 	return self;
 }

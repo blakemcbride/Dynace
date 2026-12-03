@@ -127,9 +127,9 @@ imeth objrtn LinkList_im_gInsertObjAt(object self, object lnk, int idx)
 	else if (idx == -1 || idx >= iv->iNelm) 
 		gAddBefore(self, lnk); 
 	else if (idx > 0) 
-		gAddAfter(gNth(self, idx), lnk); 
+		gAddAfter(oSuper(LinkList_c, gNth, self)(self, idx), lnk); 
 	else 
-		gAddBefore(gNth(self, idx+1), lnk); 
+		gAddBefore(oSuper(LinkList_c, gNth, self)(self, idx+1), lnk); 
 	LEAVECRITICALSECTION(iv->iCS); 
 	return self; 
 } 

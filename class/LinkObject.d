@@ -100,6 +100,16 @@ imeth	gAddLast(obj)
 	return self;
 }
 
+/*  Insert obj where LinkList would insert a link: 0 is the beginning, n puts
+    it after the nth element, -1 is the end, -2 before the last element, and
+    so on; an index out of range is the beginning or the end.  */
+
+imeth	gInsertObjAt(obj, int idx)
+{
+	ChkArgNul(obj, 2);
+	return gInsertObjAt(super, gNewWithObj(LinkValue, obj), idx);
+}
+
 imeth	gLast()
 {
 /*	object	lnk = gLast(super);  */

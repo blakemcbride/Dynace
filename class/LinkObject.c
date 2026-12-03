@@ -146,6 +146,16 @@ imeth objrtn LinkObject_im_gAddLast(object self, object obj)
 	return self; 
 } 
 
+
+
+
+
+imeth objrtn LinkObject_im_gInsertObjAt(object self, object obj, int idx)
+{ 
+	ChkArgNul(obj, 2); 
+	return oSuper(LinkObject_c, gInsertObjAt, self)(self, gNewWithObj(LinkValue, obj), idx); 
+} 
+
 imeth objrtn LinkObject_im_gLast(object self)
 { 
 
@@ -173,7 +183,7 @@ imeth objrtn LinkObject_im_gNth(object self, int idx)
 } 
 
 
-#line 177 "LinkObject.c"
+#line 187 "LinkObject.c"
 
 objrtn	LinkObject_initialize(void)
 {
@@ -203,6 +213,7 @@ objrtn	LinkObject_initialize(void)
 	LinkObject_c = gNewClass(Class, "LinkObject", 0, 0, LinkList, END);
 	cvMethodFor(LinkObject, vMakeList, LinkObject_cvm_vMakeList, LinkObject_cfm_vMakeList);
 	iMethodFor(LinkObject, gAddFirst, LinkObject_im_gAddFirst);
+	iMethodFor(LinkObject, gInsertObjAt, LinkObject_im_gInsertObjAt);
 	iMethodFor(LinkObject, gPop, LinkObject_im_gPop);
 	iMethodFor(LinkObject, gFirst, LinkObject_im_gFirst);
 	iMethodFor(LinkObject, gPush, LinkObject_im_gAddFirst);
