@@ -346,11 +346,12 @@ imeth long File_im_gLength(object self)
 		struct stat sb; 
 	int r; 
 
+	fflush(iv->iFP); 
 	r = fstat(fileno(iv->iFP), &sb); 
 	return r ? -1L : sb.st_size; 
 #else 
 
-#line 289 "File.d"
+#line 290 "File.d"
 		long sav = ftell(iv->iFP); 
 	long len; 
 
@@ -360,7 +361,7 @@ imeth long File_im_gLength(object self)
 	return len; 
 #endif 
 
-#line 297 "File.d"
+#line 298 "File.d"
 	} 
 
 imeth char * File_im_gName(object self)
@@ -406,7 +407,7 @@ static void class_init(void)
 	File_cv->cProcessID = 0L; 
 } 
 
-#line 410 "File.c"
+#line 411 "File.c"
 
 objrtn	File_initialize(void)
 {

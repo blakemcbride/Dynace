@@ -283,6 +283,7 @@ imeth	long	gLength()
 	struct	stat	sb;
 	int	r;
 
+	fflush(iFP);	/*  so data still in the stdio buffer is counted  */
 	r = fstat(fileno(iFP), &sb);
 	return r ? -1L : sb.st_size;
 #else
