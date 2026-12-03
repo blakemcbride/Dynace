@@ -889,12 +889,26 @@ static	int	waitSocket(SOCKET sfd, int forWrite, int sec, long usec)
 #if	!defined(_MSC_VER)
 	//  poll() has no FD_SETSIZE limit on the descriptor value
 	struct pollfd	pfd;
-	long	ms = sec * 1000L + (usec + 999) / 1000;
+	long	ms = sec * 1000L + (usec + 999) / 1000, left = ms;
+	struct timeval	start, now;
+	int	r;
 
 	pfd.fd = sfd;
 	pfd.events = forWrite ? POLLOUT : POLLIN;
-	pfd.revents = 0;
-	return poll(&pfd, 1, ms > INT_MAX ? INT_MAX : (int) ms);
+	gettimeofday(&start, NULL);
+	while (1) {
+		pfd.revents = 0;
+		r = poll(&pfd, 1, left > INT_MAX ? INT_MAX : (int) left);
+		if (r >= 0  ||  errno != EINTR)
+			return r;
+		//  interrupted by a signal - wait out the rest of the time
+		if (ms < 0)
+			continue;	//  no limit
+		gettimeofday(&now, NULL);
+		left = ms - ((now.tv_sec - start.tv_sec) * 1000L + (now.tv_usec - start.tv_usec) / 1000);
+		if (left < 0)
+			left = 0;
+	}
 #else
 	//  a Winsock fd_set is a counted array of sockets, not a bitmap
 	//  indexed by descriptor, so a single FD_SET can't overflow it
