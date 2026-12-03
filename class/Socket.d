@@ -456,16 +456,20 @@ static int sufSSLConnect(ivType *iv, SOCKET sockfd, short int flag)
 	iCipher      = NULL;
 	iCtx         = NULL;
 
-	iFP.flag = flag;
+	//  The raw socket is held until SSL is set up on it, so a failure
+	//  leaves gDispose a socket to close rather than an SSL * that isn't.
+	iFP.flag = 0;
+	iFP.SSL_union.sfd = sockfd;
+	if (flag) {
+		SSL	*ssl;
 
-	if (iFP.flag == 0)
-		iFP.SSL_union.sfd = sockfd;
-	else {
 		if (!init_Client_SSL_CTX(iv)) 
 			return 0;
 		
-		if (!init_SSL(iv, &iFP.SSL_union.ssfd, sockfd, 0))   // ssl get a new value back
+		if (!init_SSL(iv, &ssl, sockfd, 0))   // ssl get a new value back
 			return 0;
+		iFP.flag = flag;
+		iFP.SSL_union.ssfd = ssl;	//  gDispose now closes sockfd through it
 			
 		if (!SSL_Client_Handshake(iv, iFP.SSL_union.ssfd)) 
 			return 0;
