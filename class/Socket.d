@@ -732,13 +732,17 @@ imeth	int	gSendFile(char *fromFile, char *toFile)
 	if (len != gWrite(self, toFile, len))
 		goto er1;
 
-	while ((len = fread(buf, 1, BUFLEN, fp)) > 0)
+	//  send exactly the size announced; a file that shrank is an error and
+	//  anything added since the fstat isn't sent
+	while (fsize) {
+		len = (int) fread(buf, 1, fsize > BUFLEN ? BUFLEN : (size_t) fsize, fp);
+		if (len <= 0)
+			goto er1;
 		if (len != gWrite(self, buf, len))
 			goto er1;
-		else
-			crc = BufCRC(crc, buf, len);
-	if (ferror(fp))
-		goto er1;
+		crc = BufCRC(crc, buf, len);
+		fsize -= len;
+	}
 	crc = htonl(crc);
 	SEND(crc);
 	RECV(crc2);
