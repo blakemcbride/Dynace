@@ -44,6 +44,7 @@
 #include <io.h>
 #include <sys/locking.h>
 #include <errno.h>
+#include <limits.h>
 #endif
 
 #if	!defined(_MSC_VER)
@@ -221,6 +222,12 @@ cmeth	gMoreHandles()
 	return self;
 }
 
+#if	defined(_MSC_VER)
+/*  A length of 0 means through the end of the file, however it grows, as
+    it does for fcntl; _locking would lock nothing.  */
+#define	LOCKLEN(start, len)	((len) ? (long) (len) : (long) (LONG_MAX - (long) (start)))
+#endif
+
 imeth	int	gLock(unsigned long start, unsigned long len, int wait)
 {
 #ifdef	PLAN9
@@ -229,19 +236,15 @@ imeth	int	gLock(unsigned long start, unsigned long len, int wait)
 #else
 #if	defined(_MSC_VER)
 	int	r;
+	long	pos = _tell(iHandle);	/*  _locking works from the position  */
 	
 	_lseek(iHandle, start, SEEK_SET);
 	do {
-		r = _locking(iHandle, wait ? _LK_LOCK : _LK_NBLCK, len);
-
-/*  the following line is correct but won't work under Windows under multi-threading and non-threading environments
-    without being compiled specifically for that environment so I am using the incorrect version so that I don't
-    have to worry about two libraries for this one variable.  */
-#ifndef _WIN32
+		/*  _LK_LOCK itself retries for about 10 seconds, then fails with
+		    EDEADLOCK; any other error isn't contention, so isn't retried  */
+		r = _locking(iHandle, wait ? _LK_LOCK : _LK_NBLCK, LOCKLEN(start, len));
 	} while (wait  &&  r  &&  (errno == EACCES  ||  errno == EDEADLOCK));
-#else
-	} while (wait  &&  r);
-#endif
+	_lseek(iHandle, pos, SEEK_SET);
 	return r;
 #else
 	struct	flock	fs;
@@ -262,8 +265,13 @@ imeth	int	gUnLock(unsigned long start, unsigned long len)
 	return 0;
 #else
 #if	defined(_MSC_VER)
+	int	r;
+	long	pos = _tell(iHandle);
+
 	_lseek(iHandle, start, SEEK_SET);
-	return _locking(iHandle, _LK_UNLCK, len);
+	r = _locking(iHandle, _LK_UNLCK, LOCKLEN(start, len));
+	_lseek(iHandle, pos, SEEK_SET);
+	return r;
 #else
 	struct	flock	fs;
 
