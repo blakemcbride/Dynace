@@ -111,11 +111,12 @@ imeth objrtn WeakPointer_im_gChangeValue(object self, object val)
 
 imeth int WeakPointer_im_gHash(object self)
 { WeakPointer_iv_t *iv = GetIVs(WeakPointer, self);
-	double t; 
 
-	t = .6125423371 * (double) (intptr_t) iv->iVal; 
-	t = t < 0.0 ? -t : t; 
-	return (int) (BIG_INT * (t - floor(t))); 
+
+
+	uint64_t h = (uint64_t)(uintptr_t) iv->iVal * (uint64_t) 0x9E3779B97F4A7C15; 
+
+	return (int) ((h >> 32) % (unsigned long) BIG_INT); 
 } 
 
 imeth int WeakPointer_im_gCompare(object self, object obj)
@@ -139,7 +140,7 @@ imeth objrtn WeakPointer_im_gStringRepValue(object self)
 } 
 
 
-#line 143 "WeakPointer.c"
+#line 144 "WeakPointer.c"
 
 objrtn	WeakPointer_initialize(void)
 {

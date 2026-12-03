@@ -86,11 +86,12 @@ imeth objrtn Pointer_im_gChangeValue(object self, object val)
 
 imeth int Pointer_im_gHash(object self)
 { Pointer_iv_t *iv = GetIVs(Pointer, self);
-	double t; 
 
-	t = .6125423371 * (double) (intptr_t) iv->iVal; 
-	t = t < 0.0 ? -t : t; 
-	return (int) (BIG_INT * (t - floor(t))); 
+
+
+	uint64_t h = (uint64_t)(uintptr_t) iv->iVal * (uint64_t) 0x9E3779B97F4A7C15; 
+
+	return (int) ((h >> 32) % (unsigned long) BIG_INT); 
 } 
 
 imeth int Pointer_im_gCompare(object self, object obj)
@@ -114,7 +115,7 @@ imeth objrtn Pointer_im_gStringRepValue(object self)
 } 
 
 
-#line 118 "Pointer.c"
+#line 119 "Pointer.c"
 
 objrtn	Pointer_initialize(void)
 {
