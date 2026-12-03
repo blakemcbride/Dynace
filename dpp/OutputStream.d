@@ -608,8 +608,14 @@ static	int	count_nl(char *s)
 	return n;
 }
 
-imeth	int	gPuts(char *str)
+imeth	int	gPuts(char *str)	/*  or String object, as Stream's gPuts  */
 {
+	/*  Prototype's argument lists pass String objects.  Their newlines must
+	    be counted in the text: counting them in the object's own bytes
+	    (pointers, which vary with the address-space layout) made the
+	    "#line" numbers for the output file wrong in some runs.  */
+	if (IsObj((object) str))
+		str = gStringValue((object) str);
 	iOLine = -20L;
 	iRLine += count_nl(str);
 	iILine = 0L;

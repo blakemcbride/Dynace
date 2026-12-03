@@ -634,6 +634,9 @@ static int count_nl(char *s)
 
 imeth int OutputStream_im_gPuts(object self, char *str)
 { OutputStream_iv_t *iv = GetIVs(OutputStream, self);
+#line 617 "OutputStream.d"
+	if (IsObj((object) str)) 
+		str = gStringValue((object) str); 
 	iv->iOLine = -20L; 
 	iv->iRLine += count_nl(str); 
 	iv->iILine = 0L; 
@@ -668,7 +671,7 @@ imeth int OutputStream_im_vPrintf(object self, char *fmt, va_list _rest_)
 	return r; 
 } 
 
-#line 672 "OutputStream.c"
+#line 675 "OutputStream.c"
 
 static	int	OutputStream_ifm_vPrintf(object self, char *fmt, ...)
 {
@@ -682,7 +685,7 @@ static	int	OutputStream_ifm_vPrintf(object self, char *fmt, ...)
 
 
 
-#line 647 "OutputStream.d"
+#line 653 "OutputStream.d"
 imeth objrtn OutputStream_im_gSetOSVars(object self, object cname, object cvs, object ivs)
 { OutputStream_iv_t *iv = GetIVs(OutputStream, self);
 	if (iv->iCName != cname) 
@@ -726,7 +729,7 @@ imeth objrtn OutputStream_im_gForceLineDirective(object self)
 } 
 
 
-#line 730 "OutputStream.c"
+#line 733 "OutputStream.c"
 
 objrtn	OutputStream_initialize(void)
 {
