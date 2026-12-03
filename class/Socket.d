@@ -783,6 +783,7 @@ imeth	int	gRecvFile(char *toFile)
 	uint16_t	nlen, code;
 	char	buf[BUFLEN];
 	char	*tmpFile = malloc(strlen(toFile) + 8);
+	int	ok;
 
 	//  receive into a temporary file so an existing toFile survives a failure
 	if (!tmpFile)
@@ -828,23 +829,30 @@ imeth	int	gRecvFile(char *toFile)
 
 	crc = htonl(crc);
 	RECV(crc2);
-	SEND(crc);
-	if (crc != crc2)  /*  both in network byte order */
-		goto er1;
-	if (fclose(fp)) {
-		fp = NULL;
-		goto er1;
-	}
+
+	//  Commit the file before acknowledging it, so the sender learns of a
+	//  failure here.  The acknowledgement is the CRC, which on a failure is
+	//  made to differ from the sender's.
+	ok = crc == crc2;	/*  both in network byte order */
+	if (fclose(fp))
+		ok = 0;
+	fp = NULL;
+	if (ok) {
 #if	defined(_MSC_VER)
-	remove(toFile);		//  rename won't replace an existing file
+		remove(toFile);		//  rename won't replace an existing file
 #endif
-	if (rename(tmpFile, toFile)) {
+		if (rename(tmpFile, toFile))
+			ok = 0;
+	}
+	if (!ok) {
+		crc = ~crc2;
 		unlink(tmpFile);
-		free(tmpFile);
-		return -1;
 	}
 	free(tmpFile);
-	return 0;
+	tmpFile = NULL;
+	if (sizeof(crc) != gWrite(self, (char *) &crc, sizeof(crc)))
+		return -1;	//  the sender won't know it arrived
+	return ok ? 0 : -1;
 er1:
 	if (fp)
 		fclose(fp);
