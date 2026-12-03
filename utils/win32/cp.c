@@ -166,7 +166,7 @@ int	verbose, existing, quiet;
 	char	fpath[MAXDIR], tdir[MAXDIR], tpath[MAXDIR];
 	int	r, flg, err=0;
 	struct	_finddata_t	fi;
-	long	fh;
+	intptr_t	fh;	/*  _findfirst returns an intptr_t (64 bits on Win64)  */
 
 	strip_path(fpath, fd);
 	if (!strcmp(fpath, ".")  ||  !strcmp(fpath, ".."))

@@ -264,7 +264,7 @@ struct	re_pattern_buffer	*pb;
 	struct	stat	statbuf;
 	struct	_finddata_t	dir;
 	int	err=0, r;
-	long	fh;
+	intptr_t	fh;	/*  _findfirst returns an intptr_t (64 bits on Win64)  */
 	
 	sprintf(path, "%s/*", d);
 	if (-1L == (fh = _findfirst(path, &dir)))

@@ -51,7 +51,7 @@ defclass  FindFile  {
 	iFileName;
 	unsigned	iAttributes;	//  those defined by Dynace
 	struct	FINDSTRUCT	iData;
-	long	iHandle;	//  only used by WIN32
+	intptr_t	iHandle;	//  only used by WIN32 (_findfirst returns an intptr_t)
 	int	iFirst;		//  1=findfirst done already
 	int	iEnd;		//  1=seen them all
 };

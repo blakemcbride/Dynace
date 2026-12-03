@@ -75,7 +75,7 @@ typedef struct  _FindFile_iv_t  {
 	object iFileName;
 	unsigned iAttributes;
 	struct FINDSTRUCT iData;
-	long iHandle;
+	intptr_t iHandle;
 	int iFirst;
 	int iEnd;
 }	FindFile_iv_t;
