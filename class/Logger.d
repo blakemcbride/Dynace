@@ -192,8 +192,12 @@ imeth int gOpenLogFile()
 {
 #ifdef _WIN32
     HANDLE hFile;
-    DWORD dwDesiredAccess = FILE_APPEND_DATA;
-    DWORD dwShareMode = 0;
+    /*  FILE_READ_DATA too: LockFileEx needs read or write data access, and
+        FILE_APPEND_DATA alone is neither  */
+    DWORD dwDesiredAccess = FILE_APPEND_DATA | FILE_READ_DATA;
+    /*  shared, so that other processes and threads logging at the same time
+        wait for the lock below instead of failing to open the file  */
+    DWORD dwShareMode = FILE_SHARE_READ | FILE_SHARE_WRITE;
     DWORD dwCreationDisposition = OPEN_ALWAYS;
     OVERLAPPED overlapped = { 0 };
 

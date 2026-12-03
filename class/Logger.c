@@ -228,8 +228,12 @@ imeth int Logger_im_gOpenLogFile(object self)
 { Logger_iv_t *iv = GetIVs(Logger, self);
 #ifdef _WIN32 
 		HANDLE hFile; 
-	DWORD dwDesiredAccess = FILE_APPEND_DATA; 
-	DWORD dwShareMode = 0; 
+
+
+	DWORD dwDesiredAccess = FILE_APPEND_DATA | FILE_READ_DATA; 
+
+
+	DWORD dwShareMode = FILE_SHARE_READ | FILE_SHARE_WRITE; 
 	DWORD dwCreationDisposition = OPEN_ALWAYS; 
 	OVERLAPPED overlapped = { 0 }; 
 
@@ -260,7 +264,7 @@ imeth int Logger_im_gOpenLogFile(object self)
 	return fd; 
 #else 
 
-#line 226 "Logger.d"
+#line 230 "Logger.d"
 		int fd; 
 	struct flock lock; 
 
@@ -281,7 +285,7 @@ imeth int Logger_im_gOpenLogFile(object self)
 	return fd; 
 #endif 
 
-#line 245 "Logger.d"
+#line 249 "Logger.d"
 	} 
 
 PMETHOD void unlock(object self, int fd)
@@ -302,7 +306,7 @@ PMETHOD void unlock(object self, int fd)
 	UnlockFileEx(hFile, 0, MAXDWORD, MAXDWORD, &overlapped); 
 #else 
 
-#line 264 "Logger.d"
+#line 268 "Logger.d"
 		struct flock lock; 
 
 	if (fd == STDOUT_FILENO || fd == STDERR_FILENO || fd == -1) 
@@ -315,7 +319,7 @@ PMETHOD void unlock(object self, int fd)
 	fcntl(fd, F_SETLKW, &lock); 
 #endif 
 
-#line 275 "Logger.d"
+#line 279 "Logger.d"
 	} 
 
 imeth void Logger_im_gCloseLogFile(object self, int fd)
@@ -334,7 +338,7 @@ static int hasNewline(char *s)
 	return *s == '\n'; 
 } 
 
-#line 338 "Logger.c"
+#line 342 "Logger.c"
 
 objrtn	Logger_initialize(void)
 {
