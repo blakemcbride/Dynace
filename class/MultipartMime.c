@@ -62,6 +62,7 @@ typedef struct  _MultipartMime_iv_t  {
 PMETHOD objrtn initParseInstance(object self, char *content, char *boundary); 
 PMETHOD objrtn initNewInstance(object self, char *subType, char *boundaryString); 
 PMETHOD void resetString(object self, object *pobj, char *initValue); 
+static char *find_delimiter(char *content, char *from, char *delim, int dlen); 
 
 cmeth objrtn MultipartMime_cm_gNewMultipartMime(object self, char *subType, char *boundaryString)
 { 
@@ -99,12 +100,12 @@ PMETHOD objrtn initParseInstance(object self, char *content, char *boundary)
 		char *bufPos; 
 
 		if (!curPos) { 
-			curPos = strstr(content, boundaryBuf); 
+			curPos = find_delimiter(content, content, boundaryBuf, boundaryLen); 
 			if (!curPos) 
 				return NULL; 
 			curPos += boundaryLen; 
 		} 
-		endPos = strstr(curPos, boundaryBuf); 
+		endPos = find_delimiter(content, curPos, boundaryBuf, boundaryLen); 
 
 		if (!endPos) 
 			return NULL; 
@@ -187,6 +188,25 @@ PMETHOD objrtn initParseInstance(object self, char *content, char *boundary)
 	return headerErr ? NULL : self; 
 } 
 
+#line 145 "MultipartMime.d"
+static char *find_delimiter(char *content, char *from, char *delim, int dlen) 
+{ 
+	char *p, *e; 
+
+	for (p=from ; p = strstr(p, delim) ; p++) { 
+		if (p != content && p[-1] != '\n') 
+			continue; 
+		e = p + dlen; 
+		if (e[0] == '-' && e[1] == '-') 
+			return p; 
+		while (*e == ' ' || *e == '\t') 
+			e++; 
+		if (!*e || *e == '\n' || *e == '\r' && e[1] == '\n') 
+			return p; 
+	} 
+	return NULL; 
+} 
+
 PMETHOD objrtn initNewInstance(object self, char *subType, char *boundaryString)
 { MultipartMime_iv_t *iv = GetIVs(MultipartMime, self);
 	iv->iBodyParts = gNew(LinkObject); 
@@ -250,7 +270,7 @@ PMETHOD void resetString(object self, object *pobj, char *initValue)
 	*pobj = gNewWithStr(String, initValue ? initValue : ""); 
 } 
 
-#line 254 "MultipartMime.c"
+#line 274 "MultipartMime.c"
 
 objrtn	MultipartMime_initialize(void)
 {

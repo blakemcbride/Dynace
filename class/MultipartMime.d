@@ -11,6 +11,7 @@ defclass MultipartMime {
 private	imeth	initParseInstance(object self, char *content, char *boundary);
 private	imeth	initNewInstance(object self, char *subType, char *boundaryString);
 private	cmeth	void	resetString(object *pobj, char *initValue);
+static	char	*find_delimiter(char *content, char *from, char *delim, int dlen);
 
 cmeth	gNewMultipartMime(char *subType, char *boundaryString)
 {
@@ -48,12 +49,12 @@ private	imeth	initParseInstance(object self, char *content, char *boundary)
 		char *bufPos;
 		
 		if (!curPos) {
-			curPos = strstr(content, boundaryBuf);
+			curPos = find_delimiter(content, content, boundaryBuf, boundaryLen);
 			if (!curPos)
 				return NULL;
 			curPos += boundaryLen;
 		}
-		endPos = strstr(curPos, boundaryBuf);
+		endPos = find_delimiter(content, curPos, boundaryBuf, boundaryLen);
 		
 		if (!endPos)
 			return NULL;
@@ -134,6 +135,29 @@ private	imeth	initParseInstance(object self, char *content, char *boundary)
 	}
 	
 	return headerErr ? NULL : self;
+}
+
+/*  Find the next delimiter line at or after from: "--boundary" (delim) at
+    the start of a line, or of the content, followed by "--" (the close
+    delimiter) or by optional white space and the end of the line.  The
+    same text elsewhere in a line is part of the body.  */
+
+static	char	*find_delimiter(char *content, char *from, char *delim, int dlen)
+{
+	char	*p, *e;
+
+	for (p=from ; p = strstr(p, delim) ; p++) {
+		if (p != content  &&  p[-1] != '\n')
+			continue;
+		e = p + dlen;
+		if (e[0] == '-'  &&  e[1] == '-')
+			return p;
+		while (*e == ' '  ||  *e == '\t')
+			e++;
+		if (!*e  ||  *e == '\n'  ||  *e == '\r'  &&  e[1] == '\n')
+			return p;
+	}
+	return NULL;
 }
 
 private	imeth	initNewInstance(object self, char *subType, char *boundaryString)
