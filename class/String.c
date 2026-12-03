@@ -135,17 +135,17 @@ static int get_string(object, char **, char *, int);
 
 static int f_isdigit(char c) 
 { 
-	return isdigit(c); 
+	return isdigit((unsigned char) c); 
 } 
 
 static int f_isalpha(char c) 
 { 
-	return isalpha(c); 
+	return isalpha((unsigned char) c); 
 } 
 
 static int f_isalnum(char c) 
 { 
-	return isalnum(c); 
+	return isalnum((unsigned char) c); 
 } 
 
 static void class_init(void) 
@@ -323,7 +323,7 @@ imeth int String_im_gCompareI(object self, object obj)
 	UPDATE_LEN; 
 	slen = iv->iLen; 
 	s = iv->iStr; 
-	while (slen && tlen && tolower(*s) == tolower(*t)) { 
+	while (slen && tlen && tolower((unsigned char) *s) == tolower((unsigned char) *t)) { 
 		s++; 
 		t++; 
 		slen--; 
@@ -398,7 +398,7 @@ imeth int String_im_gCompareNI(object self, object obj, int n)
 	UPDATE_LEN; 
 	slen = iv->iLen; 
 	s = iv->iStr; 
-	while (n && slen && tlen && tolower(*s) == tolower(*t)) { 
+	while (n && slen && tlen && tolower((unsigned char) *s) == tolower((unsigned char) *t)) { 
 		s++; 
 		t++; 
 		n--; 
@@ -442,7 +442,7 @@ imeth int String_im_gPrintLength(object self, int t)
 		n = 0; 
 		break; 
 		default: 
-		if (isprint(*s)) 
+		if (isprint((unsigned char) *s)) 
 			++n; 
 		break; 
 	} 
@@ -456,8 +456,8 @@ static int Val(char c, int b)
 { 
 	int n; 
 
-	if (isdigit(c)) n = c - '0'; 
-	else if (isalpha(c)) n = toupper(c) - ('A' - 10); 
+	if (isdigit((unsigned char) c)) n = c - '0'; 
+	else if (isalpha((unsigned char) c)) n = toupper((unsigned char) c) - ('A' - 10); 
 	else return(-1); 
 	if (n >= b) return(-1); 
 	return(n); 
@@ -523,7 +523,7 @@ imeth objrtn String_im_gProcess(object self)
 			next; 
 			if (!more) 
 				goto end; 
-			*d++ = tolower(*s) - ('a' - 1); 
+			*d++ = tolower((unsigned char) *s) - ('a' - 1); 
 			next; 
 			break; 
 			case 'X': 
@@ -543,7 +543,7 @@ imeth objrtn String_im_gProcess(object self)
 			case '\0': 
 			break; 
 			default: 
-			if (isdigit(*s)) { 
+			if (isdigit((unsigned char) *s)) { 
 				*d = '\0'; 
 				for (i = 0; more && (a = Val(*s, 8)) != -1 && i != 3; next, ++i) 
 					*d = 8 * *d + a; 
@@ -921,7 +921,7 @@ imeth objrtn String_im_gToLower(object self)
 	s = iv->iStr; 
 	len = iv->iLen; 
 	for ( ; len-- ; s++) 
-		*s = tolower(*s); 
+		*s = tolower((unsigned char) *s); 
 	return self; 
 } 
 
@@ -934,7 +934,7 @@ imeth objrtn String_im_gToUpper(object self)
 	s = iv->iStr; 
 	len = iv->iLen; 
 	for ( ; len-- ; s++) 
-		*s = toupper(*s); 
+		*s = toupper((unsigned char) *s); 
 	return self; 
 } 
 
