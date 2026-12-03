@@ -31,6 +31,7 @@
 #include <windows.h>
 #include <errno.h>
 #include <ctype.h>
+#include <string.h>
 
 static	char	*format(char *rbuf, int wth, __int64 n);
 
@@ -38,11 +39,15 @@ static	char	*format(char *rbuf, int wth, __int64 n);
 main(int argc, char *argv[])
 {
 	ULARGE_INTEGER	cfb, tnb, tnfb;
-	char	b1[30], b2[30], drive[30];
+	char	b1[30], b2[30], drive[1024];
 	
 	if (argc != 2)  {
 		fprintf(stderr, "Usage:  df  drive\n");
 		exit(-1);
+	}
+	if (strlen(argv[1]) >= sizeof(drive))  {
+		fprintf(stderr, "df:  path too long\n");
+		return -1;
 	}
 	if (!argv[1][1])
 		sprintf(drive, "%c:", argv[1][0]);

@@ -30,6 +30,7 @@
 #include <stdio.h>
 #include <windows.h>
 #include <ctype.h>
+#include <string.h>
 
 #define XCD_DIR		"c:/"
 #define DIRFILE		"pathmem"
@@ -208,6 +209,10 @@ char	*path, *pwd, *buf;
 	int	i, line, found, current, slash;
 	char	sbuf[NUMBUF], ubuf[NUMBUF];
 	
+	if (strlen(path) >= NUMBUF)  {
+		fprintf(stderr, "Path too long.\n");
+		exit(-1);
+	}
 	for (slash=1, i=0 ; path[i] ; ++i)  {
 		if (path[i] == '/')
 			sbuf[i] = '\\';
@@ -414,6 +419,10 @@ static	void	createCDfile(char *path)
 	FILE	*fp;
 	char	buf[256], *p;
 
+	if (strlen(path) >= sizeof(buf))  {
+		fprintf(stderr, "Path too long.\n");
+		exit(-1);
+	}
 	for (p=buf ; *path ; path++)
 		*p++ = *path == '/' ? '\\' : *path;
 	*p = '\0';

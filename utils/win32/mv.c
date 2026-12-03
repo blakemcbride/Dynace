@@ -34,10 +34,27 @@
 #include <sys/stat.h>
 #include <dos.h>
 #include <windows.h>
+#include <string.h>
 
 static	void	strip_path();
 static	void	usage();
 static	int	move();
+
+#define	PATHLEN	1024	/*  longest path handled, with its terminator  */
+
+/*  dir, a separator if it needs one, and name into buf (PATHLEN bytes);
+    -1 if that won't fit  */
+
+static	int	join_path(char *buf, char *dir, char *name)
+{
+	size_t	dl = strlen(dir);
+	char	*sep = !dl  ||  dir[dl-1] == '/'  ||  dir[dl-1] == '\\'  ||  dir[dl-1] == ':' ? "" : "/";
+
+	if (dl + strlen(sep) + strlen(name) >= PATHLEN)
+		return -1;
+	sprintf(buf, "%s%s%s", dir, sep, name);
+	return 0;
+}
 
 
 int	main(argc, argv)
@@ -46,7 +63,7 @@ char	*argv[];
 {
 	int	r, i, isdir, err=0, quiet=0, force=0, existing=0, verbose=0, zero=0;
 	struct	stat	sb;
-	char	buf[128], tmp[128];
+	char	buf[PATHLEN], tmp[PATHLEN];
 	
 	if (argc < 3)
 		usage();
@@ -105,14 +122,12 @@ char	*argv[];
 			continue;
 		}
 		if (isdir)  {
-			char	c;
-
-			strip_path(tmp, argv[i]);
-			strcpy(buf, argv[argc]);
-			c = buf[strlen(buf)-1];
-			if (c != '/'  &&  c != '\\'  &&  c != ':')
-				strcat(buf, "/");
-			strcat(buf, tmp);
+			if (strlen(argv[i]) >= PATHLEN  ||  (strip_path(tmp, argv[i]), join_path(buf, argv[argc], tmp)))  {
+				if (!quiet)
+					fprintf(stderr, "mv:  path too long: %s\n", argv[i]);
+				err = 1;
+				continue;
+			}
 			r = move(argv[i], buf, !existing, force);
 			if (r)  {
 				if (!quiet)

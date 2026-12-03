@@ -40,11 +40,28 @@
 #include <errno.h>
 #include <ctype.h>
 #include <time.h>
+#include <string.h>
 #include "JmgStat.h"
 
-#define	MAXDIR	256
+#define	MAXDIR	1024	/*  longest path handled, with its terminator  */
 
 static	void	strip_path(), print_error();
+
+#define	PATHLEN	MAXDIR
+
+/*  dir, a separator if it needs one, and name into buf (PATHLEN bytes);
+    -1 if that won't fit  */
+
+static	int	join_path(char *buf, char *dir, char *name)
+{
+	size_t	dl = strlen(dir);
+	char	*sep = !dl  ||  dir[dl-1] == '/'  ||  dir[dl-1] == '\\'  ||  dir[dl-1] == ':' ? "" : "/";
+
+	if (dl + strlen(sep) + strlen(name) >= PATHLEN)
+		return -1;
+	sprintf(buf, "%s%s%s", dir, sep, name);
+	return 0;
+}
 static	void	usage();
 static	int	copy_file();
 static	int	touch(char *f);
@@ -133,14 +150,12 @@ int	main(int argc, char *argv[])
 				if (copy_dir(argv[i], argv[argc], verbose, existing, quiet))
 					err = 1;
 			} else if (!isDir(argv[i])) {
-				char	c;
-
-				strip_path(tmp, argv[i]);
-				strcpy(buf, argv[argc]);
-				c = buf[strlen(buf)-1];
-				if (c != '/'  &&  c != '\\'  &&  c != ':')
-					strcat(buf, "/");
-				strcat(buf, tmp);
+				if (strlen(argv[i]) >= MAXDIR  ||  (strip_path(tmp, argv[i]), join_path(buf, argv[argc], tmp)))  {
+					if (!quiet)
+						fprintf(stderr, "cp:  path too long: %s\n", argv[i]);
+					err = 1;
+					continue;
+				}
 				r = copy_file(argv[i], buf, verbose, existing);
 				if (r)  {
 					if (!quiet)
@@ -169,17 +184,19 @@ int	verbose, existing, quiet;
 	struct	_finddata_t	fi;
 	intptr_t	fh;	/*  _findfirst returns an intptr_t (64 bits on Win64)  */
 
+	if (strlen(fd) + 3 > MAXDIR  ||  strlen(td) >= MAXDIR)  {	/*  room for fd + "/*"  */
+		if (!quiet)
+			fprintf(stderr, "cp:  path too long: %s\n", strlen(td) >= MAXDIR ? td : fd);
+		return 1;
+	}
 	strip_path(fpath, fd);
 	if (!strcmp(fpath, ".")  ||  !strcmp(fpath, ".."))
 		return 0;
-	if (*fpath) {
-		char	c = td[strlen(td)-1];
-		if (c == '/'  ||  c == '\\'  ||  c == ':')
-			sprintf(tdir, "%s%s", td, fpath);
-		else
-			sprintf(tdir, "%s/%s", td, fpath);
-	} else
-		strcpy(tdir, td);
+	if (join_path(tdir, td, fpath))  {
+		if (!quiet)
+			fprintf(stderr, "cp:  path too long: %s/%s\n", td, fpath);
+		return 1;
+	}
 	if (makeDir(tdir))  {
 		if (!quiet)
 			print_error(12, NULL, tdir);
@@ -195,14 +212,13 @@ int	verbose, existing, quiet;
 	fh = _findfirst(fpath, &fi);
 	r = fh == -1L;
 	while (!r)  {
-		if (flg)
-			sprintf(fpath, "%s%s", fd, fi.name);
-		else
-			sprintf(fpath, "%s/%s", fd, fi.name);
-		if (isDir(fpath))
+		if (join_path(fpath, fd, fi.name)  ||  join_path(tpath, tdir, fi.name))  {
+			if (!quiet)
+				fprintf(stderr, "cp:  path too long: %s/%s\n", fd, fi.name);
+			err = 1;
+		} else if (isDir(fpath))
 			copy_dir(fpath, tdir, verbose, existing, quiet);
 		else  {
-			sprintf(tpath, "%s/%s", tdir, fi.name);
 			r = copy_file(fpath, tpath, verbose, existing);
 			if (r)  {
 				if (!quiet)

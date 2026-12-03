@@ -34,6 +34,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <ctype.h>
+#include <string.h>
 
 static	__int64 du(char *path, int recurse, int all, int verbose);
 static	char	*format(__int64 n);
@@ -86,29 +87,44 @@ main(int argc, char *argv[])
 }
 
 
+#define	PATHLEN	1024	/*  longest path handled, with its terminator  */
+
+/*  dir, a separator if it needs one, and name into buf (PATHLEN bytes);
+    -1 if that won't fit  */
+
+static	int	join_path(char *buf, char *dir, char *name)
+{
+	size_t	dl = strlen(dir);
+	char	*sep = !dl  ||  dir[dl-1] == '/'  ||  dir[dl-1] == '\\'  ||  dir[dl-1] == ':' ? "" : "/";
+
+	if (dl + strlen(sep) + strlen(name) >= PATHLEN)
+		return -1;
+	sprintf(buf, "%s%s%s", dir, sep, name);
+	return 0;
+}
+
 static	__int64 du(char *path, int recurse, int all, int verbose)
 {
-	int	r, flg;
+	int	r;
 	HANDLE	h;
 	WIN32_FIND_DATA	fi;
 	struct	_stati64	sb;
 	__int64	sz = 0L;
-	char	buf[256];
+	char	buf[PATHLEN];
 
-	r = strlen(path) - 1;
-	if (flg = (path[r] == '/'  ||  path[r] == '\\'  ||  path[r] == ':'))
-		sprintf(buf, "%s*.*", path);
-	else
-		sprintf(buf, "%s/*.*", path);
+	if (join_path(buf, path, "*.*"))  {
+		fprintf(stderr, "du:  path too long: %s\n", path);
+		return 0;
+	}
 	h = FindFirstFile(buf, &fi);
 	r = h != INVALID_HANDLE_VALUE;
 	while (r)  {
 		if (strcmp(fi.cFileName, ".")  &&  strcmp(fi.cFileName, ".."))  {
-			if (flg)
-				sprintf(buf, "%s%s", path, fi.cFileName);
-			else
-				sprintf(buf, "%s/%s", path, fi.cFileName);
-			r = _stati64(buf, &sb);
+			if (join_path(buf, path, fi.cFileName))  {
+				fprintf(stderr, "du:  path too long: %s/%s\n", path, fi.cFileName);
+				r = 1;		/*  skip it  */
+			} else
+				r = _stati64(buf, &sb);
 			if (!r)  {
 				if (sb.st_mode & _S_IFDIR)  {
 					if (recurse)

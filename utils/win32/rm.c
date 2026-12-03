@@ -43,6 +43,22 @@
 
 #include "regex.h"
 
+#define	PATHLEN	1024	/*  longest path handled, with its terminator  */
+
+/*  dir, a separator if it needs one, and name into buf (PATHLEN bytes);
+    -1 if that won't fit  */
+
+static	int	join_path(char *buf, char *dir, char *name)
+{
+	size_t	dl = strlen(dir);
+	char	*sep = !dl  ||  dir[dl-1] == '/'  ||  dir[dl-1] == '\\'  ||  dir[dl-1] == ':' ? "" : "/";
+
+	if (dl + strlen(sep) + strlen(name) >= PATHLEN)
+		return -1;
+	sprintf(buf, "%s%s%s", dir, sep, name);
+	return 0;
+}
+
 static	void	strip_path();
 static	void	usage();
 static	int	rm(), erase_dir();
@@ -79,8 +95,9 @@ char	*argv[];
 					char	buf[80];
 					int	t, tr;
 
-					for (t=0, ++r ; isdigit(argv[i][r]) ; )
-						buf[t++] = argv[i][r++];
+					for (t=0, ++r ; isdigit(argv[i][r]) ; r++)
+						if (t < (int) sizeof(buf) - 1)
+							buf[t++] = argv[i][r];
 					if (t) {
 						buf[t] = '\0';
 						switch (argv[i][r]) {
@@ -260,18 +277,27 @@ char	*d;
 int	force, quiet;
 struct	re_pattern_buffer	*pb;
 {
-	char	path[256];
+	char	path[PATHLEN];
 	struct	stat	statbuf;
 	struct	_finddata_t	dir;
 	int	err=0, r;
 	intptr_t	fh;	/*  _findfirst returns an intptr_t (64 bits on Win64)  */
 	
-	sprintf(path, "%s/*", d);
+	if (join_path(path, d, "*"))  {
+		if (!quiet)
+			fprintf(stderr, "rm:  path too long: %s\n", d);
+		return 1;
+	}
 	if (-1L == (fh = _findfirst(path, &dir)))
 		goto end;
 	do {
 		if (strcmp(dir.name, ".")  &&  strcmp(dir.name, ".."))  {
-			sprintf(path, "%s/%s", d, dir.name);
+			if (join_path(path, d, dir.name))  {
+				if (!quiet)
+					fprintf(stderr, "rm:  path too long: %s/%s\n", d, dir.name);
+				err = 1;
+				continue;	/*  goes on to the _findnext  */
+			}
 			stat(path, &statbuf);
 			if (statbuf.st_mode & S_IFDIR)  /*  its a directory	*/
 				err |= erase_dir(path, force, quiet, pb);
@@ -303,14 +329,11 @@ struct	re_pattern_buffer	*pb;
 
 static	int	matching_file(char *file)
 {
-	char	buf[256];
+	char	buf[PATHLEN];
 
 	if (missing_path) {
-		char	c = missing_path[strlen(missing_path)-1];
-		if (c == '/'  ||  c == '\\'  ||  c == ':')
-			sprintf(buf, "%s%s", missing_path, file);
-		else
-			sprintf(buf, "%s/%s", missing_path, file);
+		if (join_path(buf, missing_path, file))
+			return 0;
 		return !access(buf, 0);
 	} else
 		return 0;

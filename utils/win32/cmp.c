@@ -34,10 +34,27 @@
 #include <fcntl.h>
 #include <io.h>
 #include <malloc.h>
+#include <string.h>
 
 
 static	void	print_error(int r, char *f1, char *f2);
 static	void	strip_path(char *to, char *from);
+
+#define	PATHLEN	1024	/*  longest path handled, with its terminator  */
+
+/*  dir, a separator if it needs one, and name into buf (PATHLEN bytes);
+    -1 if that won't fit  */
+
+static	int	join_path(char *buf, char *dir, char *name)
+{
+	size_t	dl = strlen(dir);
+	char	*sep = !dl  ||  dir[dl-1] == '/'  ||  dir[dl-1] == '\\'  ||  dir[dl-1] == ':' ? "" : "/";
+
+	if (dl + strlen(sep) + strlen(name) >= PATHLEN)
+		return -1;
+	sprintf(buf, "%s%s%s", dir, sep, name);
+	return 0;
+}
 static	void	usage();
 static	int	cmp_file(char *f1, char *f2, int dates);
 
@@ -47,7 +64,7 @@ int	main(int argc, char *argv[])
 {
 	int	r, i, isdir, err=0, quiet=0, dates=0, rev=0, verbose=0;
 	struct	stat	sb;
-	char	buf[128], tmp[128], *f2;
+	char	buf[PATHLEN], tmp[PATHLEN], *f2;
 	
 	if (argc < 3)
 		usage();
@@ -90,14 +107,11 @@ int	main(int argc, char *argv[])
 			continue;
 		}
 		if (isdir)  {
-			char	c;
-
-			strip_path(tmp, argv[i]);
-			strcpy(buf, argv[argc]);
-			c = buf[strlen(buf)-1];
-			if (c != '/'  &&  c != '\\'  &&  c != ':')
-				strcat(buf, "/");
-			strcat(buf, tmp);
+			if (strlen(argv[i]) >= PATHLEN  ||  (strip_path(tmp, argv[i]), join_path(buf, argv[argc], tmp)))  {
+				fprintf(stderr, "cmp:  path too long: %s\n", argv[i]);
+				err = 1;
+				continue;
+			}
 			r = cmp_file(argv[i], f2=buf, dates);
 		}  else
 			r = cmp_file(argv[i], f2=argv[argc], dates);

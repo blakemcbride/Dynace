@@ -29,6 +29,8 @@
 
 
 #include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
 
 #define MAXLINE		256
 #define	MINUTE		60L
@@ -49,6 +51,10 @@ char	*argv[];
 	}
 	*c = '\0';
 	for (i=1 ; i < argc ; )  {
+		if (strlen(c) + strlen(argv[i]) + 2 > sizeof(c))  {
+			fprintf(stderr, "timec:  command too long\n");
+			exit(-1);
+		}
 		strcat(c, argv[i++]);
 		strcat(c, " ");
 	}
