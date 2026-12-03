@@ -51,8 +51,11 @@
 
 object	HttpRequest_c;
 
+object	HttpRequest_cp;
+#define	HttpRequest_c	HttpRequest_cp
 
-#line 56 "HttpRequest.c"
+
+#line 59 "HttpRequest.c"
 typedef struct  _HttpRequest_iv_t  {
 	object iUrl;
 	char * iResponseStr;
@@ -71,7 +74,7 @@ typedef struct  _HttpRequest_iv_t  {
 }	HttpRequest_iv_t;
 
 
-#line 75 "HttpRequest.c"
+#line 78 "HttpRequest.c"
 typedef struct  _HttpRequest_cv_t  {
 	object cLogger;
 }	HttpRequest_cv_t;
@@ -85,6 +88,7 @@ PMETHOD objrtn initInstance(object self, char *url, char *verb);
 PMETHOD int restCall(object self); 
 
 static char *strlwr(char *p); 
+static size_t header_callback(char *buf, size_t size, size_t nitems, void *userp); 
 static int my_trace(CURL *handle, curl_infotype type, char *data, size_t size, void *userp); 
 
 struct data { 
@@ -254,7 +258,7 @@ cmeth int HttpRequest_cm_gPostAndSaveResponseAsFile(object self, char *url, char
 	return res; 
 } 
 
-#line 210 "HttpRequest.d"
+#line 211 "HttpRequest.d"
 imeth int HttpRequest_im_gSendRequest(object self, int connFlags)
 { 
 	(void) connFlags; 
@@ -347,6 +351,41 @@ static size_t curl_callback (void *contents, size_t size, size_t nmemb, void *us
 	return realsize; 
 } 
 
+#line 309 "HttpRequest.d"
+static size_t header_callback(char *buf, size_t size, size_t nitems, void *userp) 
+{ 
+	size_t len = size * nitems; 
+	object *hp = (object *) userp, val; 
+	char *line, *v, *e; 
+
+	if (len >= 5 && !strncmp(buf, "HTTP/", 5)) { 
+		if (*hp) 
+			*hp = gDeepDispose(*hp); 
+		return len; 
+	} 
+	if (!(line = (char *) malloc(len + 1))) 
+		return len; 
+	memcpy(line, buf, len); 
+	line[len] = '\0'; 
+	for (e = line + len ; e > line && isspace((unsigned char) e[-1]) ; ) 
+		*--e = '\0'; 
+	if ((v = strchr(line, ':')) && v != line) { 
+		for (e = v ; e > line && isspace((unsigned char) e[-1]) ; e--); 
+		*e = '\0'; 
+		for (v++ ; *v == ' ' || *v == '\t' ; v++); 
+		strlwr(line); 
+		if (!*hp) 
+			*hp = gNew(StringDictionary); 
+		if (val = gFindValueStr(*hp, line)) { 
+			gAppend(val, (object) ", "); 
+			gAppend(val, (object) v); 
+		} else 
+			gAddStr(*hp, line, gNewWithStr(String, v)); 
+	} 
+	free(line); 
+	return len; 
+} 
+
 
 static CURLcode fetch_url(CURL *ch, const char *url, struct curl_fetch_st *fetch, FILE *outputFile, long timeoutSeconds) 
 { 
@@ -426,6 +465,10 @@ PMETHOD int restCall(object self)
 	curl_fetch.payload = NULL; 
 	curl_fetch.size = 0; 
 
+
+	if (iv->iResponseHeaders) 
+		iv->iResponseHeaders = gDeepDispose(iv->iResponseHeaders); 
+
 	if (iv->iOutputFileName) { 
 		outputFile = fopen(gStringValue(iv->iOutputFileName), "wb"); 
 		if (!outputFile) { 
@@ -476,6 +519,9 @@ PMETHOD int restCall(object self)
 		curl_easy_setopt(ch, CURLOPT_PASSWORD, gStringValue(iv->iPass)); 
 	if (iv->iCertificate) 
 		curl_easy_setopt(ch, CURLOPT_SSLCERT, (char *) iv->iCertificate); 
+
+	curl_easy_setopt(ch, CURLOPT_HEADERFUNCTION, header_callback); 
+	curl_easy_setopt(ch, CURLOPT_HEADERDATA, (void *) &iv->iResponseHeaders); 
 
 
 	rcode = fetch_url(ch, gStringValue(iv->iUrl), cf, outputFile, (long) iv->iTimeoutSeconds); 
@@ -650,7 +696,7 @@ static int my_trace(CURL *handle, curl_infotype type, char *data, size_t size, v
 	return 0; 
 } 
 
-#line 654 "HttpRequest.c"
+#line 700 "HttpRequest.c"
 
 objrtn	HttpRequest_initialize(void)
 {
@@ -696,6 +742,10 @@ objrtn	HttpRequest_initialize(void)
 	HttpRequest_cv = GetCVs(HttpRequest);
 
 	class_init();
+
+#undef	HttpRequest_c
+	PUBLISH_CLASS(HttpRequest_c, HttpRequest_cp);
+#define	HttpRequest_c	HttpRequest_cp
 
 	ENABLE_THREADER;
 

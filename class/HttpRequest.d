@@ -34,6 +34,7 @@ private	imeth	initInstance(object self, char *url, char *verb);
 private imeth	int	restCall();
 
 static char *strlwr(char *p);
+static size_t header_callback(char *buf, size_t size, size_t nitems, void *userp);
 static int my_trace(CURL *handle, curl_infotype type, char *data, size_t size, void *userp);
 
 struct data {
@@ -299,6 +300,46 @@ static size_t curl_callback (void *contents, size_t size, size_t nmemb, void *us
 	return realsize;
 }
 
+/*  CURLOPT_HEADERFUNCTION: called with each response header line.  The
+    headers go in a StringDictionary keyed by lower-cased name (see
+    gGetResponseHeader), and a repeated header's values are joined with
+    ", ".  A status line starts a new response (as after a redirect), whose
+    headers replace those collected so far.  */
+
+static size_t header_callback(char *buf, size_t size, size_t nitems, void *userp)
+{
+	size_t	len = size * nitems;
+	object	*hp = (object *) userp, val;
+	char	*line, *v, *e;
+
+	if (len >= 5  &&  !strncmp(buf, "HTTP/", 5)) {
+		if (*hp)
+			*hp = gDeepDispose(*hp);
+		return len;
+	}
+	if (!(line = (char *) malloc(len + 1)))
+		return len;	/*  skip the header, keep the transfer  */
+	memcpy(line, buf, len);
+	line[len] = '\0';
+	for (e = line + len ; e > line  &&  isspace((unsigned char) e[-1]) ; )
+		*--e = '\0';
+	if ((v = strchr(line, ':'))  &&  v != line) {
+		for (e = v ; e > line  &&  isspace((unsigned char) e[-1]) ; e--);
+		*e = '\0';
+		for (v++ ; *v == ' '  ||  *v == '\t' ; v++);
+		strlwr(line);
+		if (!*hp)
+			*hp = gNew(StringDictionary);
+		if (val = gFindValueStr(*hp, line)) {
+			gAppend(val, (object) ", ");
+			gAppend(val, (object) v);
+		} else
+			gAddStr(*hp, line, gNewWithStr(String, v));
+	}
+	free(line);
+	return len;
+}
+
 /* fetch and return url body via curl */
 static CURLcode fetch_url(CURL *ch, const char *url, struct curl_fetch_st *fetch, FILE *outputFile, long timeoutSeconds)
 {
@@ -378,6 +419,10 @@ private imeth int restCall()
 	curl_fetch.payload = NULL;
 	curl_fetch.size = 0;
 
+	/*  the headers of this request's response replace any earlier ones  */
+	if (iResponseHeaders)
+		iResponseHeaders = gDeepDispose(iResponseHeaders);
+
 	if (iOutputFileName) {
 		outputFile = fopen(gStringValue(iOutputFileName), "wb");
 		if (!outputFile) {
@@ -428,6 +473,9 @@ private imeth int restCall()
 		curl_easy_setopt(ch, CURLOPT_PASSWORD, gStringValue(iPass));
 	if (iCertificate)
 		curl_easy_setopt(ch, CURLOPT_SSLCERT, (char *) iCertificate);
+
+	curl_easy_setopt(ch, CURLOPT_HEADERFUNCTION, header_callback);
+	curl_easy_setopt(ch, CURLOPT_HEADERDATA, (void *) &iResponseHeaders);
 
 	/* fetch page and capture return code */
 	rcode = fetch_url(ch, gStringValue(iUrl), cf, outputFile, (long) iTimeoutSeconds);
