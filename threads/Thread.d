@@ -425,12 +425,14 @@ cmeth	gNewThread, <vNew> (object self, char *name, ifun fun, int priority, void 
 	static	gAddStr_t	add = NULL;
 
 	INHIBIT_THREADER;
-	if (!name)  {
-		sprintf(buf, "unnamed-%lu", ++cThrno);
-		name = buf;
-	}
 	if (!find)
 		find = imcPointer(StringDictionary, gFindStr);
+	if (!name)  {	/*  the first unnamed-N not taken by a named thread  */
+		do
+			snprintf(buf, sizeof buf, "unnamed-%lu", ++cThrno);
+		while ((*find)(cThreads, buf));
+		name = buf;
+	}
 	if ((*find)(cThreads, name))  {
 		ENABLE_THREADER;
 		return NULL;

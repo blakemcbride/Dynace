@@ -442,12 +442,14 @@ cmeth objrtn Thread_cm_gNewThread(object self, char *name, ifun fun, int priorit
 	static gAddStr_t add = NULL; 
 
 	INHIBIT_THREADER; 
-	if (!name) { 
-		sprintf(buf, "unnamed-%lu", ++Thread_cv->cThrno); 
-		name = buf; 
-	} 
 	if (!find) 
 		find = imcPointer(StringDictionary, gFindStr); 
+	if (!name) { 
+		do 
+			snprintf(buf, sizeof buf, "unnamed-%lu", ++Thread_cv->cThrno); 
+		while ((*find)(Thread_cv->cThreads, buf)); 
+		name = buf; 
+	} 
 	if ((*find)(Thread_cv->cThreads, name)) { 
 		ENABLE_THREADER; 
 		return NULL; 
@@ -482,7 +484,7 @@ cmeth objrtn Thread_cm_gNewThread(object self, char *name, ifun fun, int priorit
 	return obj; 
 } 
 
-#line 474 "Thread.d"
+#line 476 "Thread.d"
 static char *handler_top(void) 
 { 
 	if (!Thread_cv->cCt || Thread_cv->cCt == Starter) 
@@ -562,44 +564,44 @@ PMETHOD objrtn Release(object self, int yld)
 	return self; 
 } 
 
-#line 557 "Thread.d"
+#line 559 "Thread.d"
 #define RTN(t) (*(jmp_buf *) (((uintptr_t) (t)->iRtnSpace + 15) & ~(uintptr_t) 15)) 
 
-#line 570 "Thread.d"
+#line 572 "Thread.d"
 #if defined(__has_attribute) 
 #if __has_attribute(no_sanitize_address) 
 #define NO_SANITIZE_ADDRESS __attribute__((no_sanitize_address)) 
 #endif 
 
 
-#line 574 "Thread.d"
+#line 576 "Thread.d"
 #endif 
 
 
-#line 575 "Thread.d"
+#line 577 "Thread.d"
 #ifndef NO_SANITIZE_ADDRESS 
 #define NO_SANITIZE_ADDRESS 
 #endif 
 
 
-#line 579 "Thread.d"
+#line 581 "Thread.d"
 #if defined(__has_feature) 
 #if __has_feature(address_sanitizer) 
 #define ASAN_BUILD 
 #endif 
 
 
-#line 583 "Thread.d"
+#line 585 "Thread.d"
 #endif 
 
 
-#line 584 "Thread.d"
+#line 586 "Thread.d"
 #ifdef __SANITIZE_ADDRESS__ 
 #define ASAN_BUILD 
 #endif 
 
 
-#line 588 "Thread.d"
+#line 590 "Thread.d"
 #ifdef ASAN_BUILD 
 NO_SANITIZE_ADDRESS 
 	static void stack_copy(char *to, char *from, intptr_t n) 
@@ -612,12 +614,12 @@ NO_SANITIZE_ADDRESS
 #else 
 
 
-#line 598 "Thread.d"
+#line 600 "Thread.d"
 #define stack_copy(to, from, n) memcpy((to), (from), (size_t)(n)) 
 #endif 
 
 
-#line 601 "Thread.d"
+#line 603 "Thread.d"
 static void stack_mark(char **p) 
 { 
 	void * volatile c; 
@@ -645,7 +647,7 @@ NO_SANITIZE_ADDRESS
 #endif 
 
 
-#line 626 "Thread.d"
+#line 628 "Thread.d"
 	stack_copy(t->iStack_location, t->iStack_buf, t->iStack_size); 
 	longjmp(RTN(t), 1); 
 } 
@@ -666,7 +668,7 @@ NO_SANITIZE_ADDRESS
 #endif 
 
 
-#line 644 "Thread.d"
+#line 646 "Thread.d"
 		(*stack_mark_fp)(&mark); 
 #ifdef sparc 
 
@@ -674,7 +676,7 @@ NO_SANITIZE_ADDRESS
 #endif 
 
 
-#line 649 "Thread.d"
+#line 651 "Thread.d"
 		Thread_cv->cCt->iNo_switch = _no_context_switch; 
 		Thread_cv->cCt->iStack_location = mark; 
 		if ((Thread_cv->cCt->iStack_size = Thread_cv->cTs_stkpos - Thread_cv->cCt->iStack_location) < 0) 
@@ -692,7 +694,7 @@ NO_SANITIZE_ADDRESS
 #endif 
 
 
-#line 664 "Thread.d"
+#line 666 "Thread.d"
 			stack_copy(Thread_cv->cCt->iStack_buf, Thread_cv->cCt->iStack_location, Thread_cv->cCt->iStack_size); 
 		} 
 
@@ -748,7 +750,7 @@ cmeth objrtn Thread_cm_gFindStr(object self, char *name)
 #endif 
 
 
-#line 717 "Thread.d"
+#line 719 "Thread.d"
 } 
 
 imeth int Thread_im_gIntValue(object self)
@@ -1006,7 +1008,7 @@ int getch(void)
 #else 
 
 
-#line 973 "Thread.d"
+#line 975 "Thread.d"
 #include <sys/select.h> 
 #include <unistd.h> 
 #include <errno.h> 
@@ -1024,7 +1026,7 @@ int kbhit(void)
 	return select(STDIN_FILENO + 1, &fds, NULL, NULL, &tv) > 0; 
 } 
 
-#line 995 "Thread.d"
+#line 997 "Thread.d"
 int getch(void) 
 { 
 	unsigned char c; 
@@ -1037,11 +1039,11 @@ int getch(void)
 #endif 
 
 
-#line 1006 "Thread.d"
+#line 1008 "Thread.d"
 #endif 
 
 
-#line 1008 "Thread.d"
+#line 1010 "Thread.d"
 imeth objrtn Thread_im_gCopy(object self)
 { 
 	return gShouldNotImplement(self, "Copy/DeepCopy"); 
@@ -1059,7 +1061,7 @@ static void init_class(void)
 	gMarkingMethod(CLASS, (ofun) MarkThreadStacks); 
 } 
 
-#line 1063 "Thread.c"
+#line 1065 "Thread.c"
 
 objrtn	Thread_initialize(void)
 {
