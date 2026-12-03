@@ -2857,22 +2857,17 @@ static	void	add_generic(object generics, object gn, object proto, int check)
 {
 	char	buf[NAMESZ], *gname = gStringValue(gn);
 
-	if (check)
-		if (gname[0] == 'g'  &&  isupper(gname[1]))  {
-			SCPY(buf, gname);
-			*buf = 'v';
-			if (gFindEQ(generics, gn, NULL))  {
-				vPrintf(stdoutStream, "Warning: Both generics %s and %s exist.\n", gname, buf);
-	/*			ErrorCode = 1;   */
-			}
-		} else if (gname[0] == 'v'  &&  isupper(gname[1]))  {
-			SCPY(buf, gname);
-			*buf = 'g';
-			if (gFindEQ(generics, gn, NULL))  {
-				vPrintf(stdoutStream, "Warning: Both generics %s and %s exist.\n", gname, buf);
-	/*			ErrorCode = 1;   */
-			}
-		}
+	/*  warn when gX is added and vX exists, or the reverse  */
+	if (check  &&  (gname[0] == 'g'  ||  gname[0] == 'v')  &&  isupper(gname[1]))  {
+		object	other;
+
+		SCPY(buf, gname);
+		*buf = *buf == 'g' ? 'v' : 'g';
+		other = gNewWithStr(String, buf);
+		if (gFindEQ(generics, other, NULL))
+			vPrintf(stdoutStream, "Warning: Both generics %s and %s exist.\n", gname, buf);
+		DISPOSE(other);
+	}
 	gAddValue(generics, gNewWithStr(String, gname), proto);
 }
 
