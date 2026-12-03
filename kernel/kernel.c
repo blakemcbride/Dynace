@@ -3269,6 +3269,7 @@ LOCAL	void	init_critical_sections(void)
 #elif defined(__linux__)  &&  defined(__GLIBC__)
 #include <unistd.h>
 #include <sys/syscall.h>
+#include <sys/resource.h>
 extern	void	*__libc_stack_end;
 #if defined(NATIVE_THREADS)  ||  __GLIBC_PREREQ(2, 34)
 #include <pthread.h>
@@ -3306,9 +3307,21 @@ LOCAL	char	*os_stack_top(void)
 	top = (char *) pthread_get_stackaddr_np(pthread_self());
 #else
 #if	defined(__linux__)  &&  defined(__GLIBC__)
-	/*  __libc_stack_end bounds only the initial thread's stack  */
-	if (syscall(SYS_gettid) == getpid())
-		top = (char *) __libc_stack_end;
+	/*  __libc_stack_end bounds only the initial thread's stack.  A child
+	    forked from another thread also has tid == pid, but it runs on
+	    that thread's stack, so the current frame must lie within the
+	    stack size limit below __libc_stack_end.  */
+	if (syscall(SYS_gettid) == getpid())  {
+		char	*end = (char *) __libc_stack_end;
+		char	*here = (char *) &top;
+		size_t	max = (size_t) 1 << 30;	/*  if unlimited  */
+		struct rlimit	rl;
+
+		if (!getrlimit(RLIMIT_STACK, &rl)  &&  rl.rlim_cur != RLIM_INFINITY  &&  rl.rlim_cur < max)
+			max = (size_t) rl.rlim_cur;
+		if (here < end  &&  (size_t) (end - here) <= max)
+			top = end;
+	}
 #endif
 #if	defined(STACK_GETATTR_NP)  ||  defined(STACK_ATTR_GET_NP)
 	if (!top)  {
