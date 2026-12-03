@@ -1098,6 +1098,29 @@ static	void	dump_value(object fp, char *p)
 		}
 }
 	
+/*  Write the text of a comment, CDATA section or processing instruction so
+    it can't end the node early: a "]]>" in CDATA is split across two
+    sections, "--" in a comment becomes "- -" (and a final '-' is followed
+    by a space), and "?>" in a PI becomes "? >".  */
+
+static	void	dump_guarded(object fp, char *p, int type)
+{
+	char	prev = '\0';
+
+	for ( ; p  &&  *p ; prev = *p++)
+		if (type == CDATA_SECTION_NODE  &&  !strncmp(p, "]]>", 3)) {
+			gPuts(fp, "]]]]><![CDATA[>");
+			p += 2;		/*  the loop steps past the '>'  */
+		} else if (type == COMMENT_NODE  &&  *p == '-'  &&  prev == '-')
+			gPuts(fp, " -");
+		else if (type == PROCESSING_INSTRUCTION_NODE  &&  *p == '?'  &&  p[1] == '>')
+			gPuts(fp, "? ");
+		else
+			gPutc(fp, *p);
+	if (type == COMMENT_NODE  &&  prev == '-')
+		gPutc(fp, ' ');
+}
+
 private	imeth	dump_attribute_value(object self, object fp)
 {
 	char	*p;
@@ -1183,18 +1206,23 @@ private	imeth	void	dump_xml(int lvl, object fp, int next)
 			dump_value(fp, iValue);
 		else if (iType == COMMENT_NODE) {
 			gPuts(fp, "<!--");
-			gPuts(fp, iValue);
+			dump_guarded(fp, iValue, iType);
 			gPuts(fp, "-->");
 		} else if (iType == CDATA_SECTION_NODE) {
 			gPuts(fp, "<![CDATA[");
-			gPuts(fp, iValue);
+			dump_guarded(fp, iValue, iType);
 			gPuts(fp, "]]>");
 		} else if (iType == DOCUMENT_TYPE_NODE)
 			vPrintf(fp, "<!%s %s>", iName, iValue);
-		else if (iType == PROCESSING_INSTRUCTION_NODE)
-			vPrintf(fp, "<?%s %s?>", iName, iValue);
-		else if (iType == ATTRIBUTE_NODE)
-			vPrintf(fp, "%s='%s'", iName, iValue);
+		else if (iType == PROCESSING_INSTRUCTION_NODE) {
+			vPrintf(fp, "<?%s ", iName);
+			dump_guarded(fp, iValue, iType);
+			gPuts(fp, "?>");
+		} else if (iType == ATTRIBUTE_NODE) {
+			vPrintf(fp, "%s='", iName);
+			dump_value(fp, iValue);
+			gPutc(fp, '\'');
+		}
 		self = next  ||  sp ? iNextNode : NULL;
 	}
 	if (stk)

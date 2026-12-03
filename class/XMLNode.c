@@ -1101,6 +1101,25 @@ static void dump_value(object fp, char *p)
 	} 
 } 
 
+#line 1106 "XMLNode.d"
+static void dump_guarded(object fp, char *p, int type) 
+{ 
+	char prev = '\0'; 
+
+	for ( ; p && *p ; prev = *p++) 
+		if (type == CDATA_SECTION_NODE && !strncmp(p, "]]>", 3)) { 
+		gPuts(fp, "]]]]><![CDATA[>"); 
+		p += 2; 
+	} else if (type == COMMENT_NODE && *p == '-' && prev == '-') 
+		gPuts(fp, " -"); 
+	else if (type == PROCESSING_INSTRUCTION_NODE && *p == '?' && p[1] == '>') 
+		gPuts(fp, "? "); 
+	else 
+		gPutc(fp, *p); 
+	if (type == COMMENT_NODE && prev == '-') 
+		gPutc(fp, ' '); 
+} 
+
 PMETHOD objrtn dump_attribute_value(object self, object fp)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	char *p; 
@@ -1131,7 +1150,7 @@ PMETHOD objrtn dump_attribute_value(object self, object fp)
 } 
 
 
-#line 1135 "XMLNode.d"
+#line 1158 "XMLNode.d"
 PMETHOD void dump_xml(object self, int lvl, object fp, int next)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	object *stk = NULL; 
@@ -1183,18 +1202,23 @@ PMETHOD void dump_xml(object self, int lvl, object fp, int next)
 			dump_value(fp, iv->iValue); 
 		else if (iv->iType == COMMENT_NODE) { 
 			gPuts(fp, "<!--"); 
-			gPuts(fp, iv->iValue); 
+			dump_guarded(fp, iv->iValue, iv->iType); 
 			gPuts(fp, "-->"); 
 		} else if (iv->iType == CDATA_SECTION_NODE) { 
 			gPuts(fp, "<![CDATA["); 
-			gPuts(fp, iv->iValue); 
+			dump_guarded(fp, iv->iValue, iv->iType); 
 			gPuts(fp, "]]>"); 
 		} else if (iv->iType == DOCUMENT_TYPE_NODE) 
 			vPrintf(fp, "<!%s %s>", iv->iName, iv->iValue); 
-		else if (iv->iType == PROCESSING_INSTRUCTION_NODE) 
-			vPrintf(fp, "<?%s %s?>", iv->iName, iv->iValue); 
-		else if (iv->iType == ATTRIBUTE_NODE) 
-			vPrintf(fp, "%s='%s'", iv->iName, iv->iValue); 
+		else if (iv->iType == PROCESSING_INSTRUCTION_NODE) { 
+			vPrintf(fp, "<?%s ", iv->iName); 
+			dump_guarded(fp, iv->iValue, iv->iType); 
+			gPuts(fp, "?>"); 
+		} else if (iv->iType == ATTRIBUTE_NODE) { 
+			vPrintf(fp, "%s='", iv->iName); 
+			dump_value(fp, iv->iValue); 
+			gPutc(fp, '\''); 
+		} 
 		self = next || sp ? iv->iNextNode : NULL; 
 	} 
 	if (stk) 
@@ -1212,7 +1236,7 @@ static int isAllSpace(char *s)
 #endif 
 
 
-#line 1214 "XMLNode.d"
+#line 1242 "XMLNode.d"
 imeth char * XMLNode_im_gName(object self)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	return iv->iName; 
@@ -1633,7 +1657,7 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 } 
 
 
-#line 1659 "XMLNode.d"
+#line 1687 "XMLNode.d"
 PMETHOD objrtn pXPath(object self, char *path)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	char name[128], *p, sub_attr[128], sub_val[128]; 
@@ -1941,7 +1965,7 @@ main(int argc, char *argv[])
 #else 
 
 
-#line 1964 "XMLNode.d"
+#line 1992 "XMLNode.d"
 	dom = gNewDocument(XMLNode); 
 	gAppendChild(dom, res=gCreateElement(XMLNode, "FatCat")); 
 	gSetAttribute(res, "COLOR", "Red"); 
@@ -1950,14 +1974,14 @@ main(int argc, char *argv[])
 #endif 
 
 
-#line 1970 "XMLNode.d"
+#line 1998 "XMLNode.d"
 	return 0; 
 } 
 
 #endif 
 
 
-#line 1961 "XMLNode.c"
+#line 1985 "XMLNode.c"
 
 objrtn	XMLNode_initialize(void)
 {
