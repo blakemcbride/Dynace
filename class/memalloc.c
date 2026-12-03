@@ -39,6 +39,7 @@
 
 #include "dynl.h"
 #include <string.h>
+#include <limits.h>
 #include "memalloc.h"
 
 
@@ -90,6 +91,10 @@ static	MemBlk	*MMBP = NULL;		/*  master memory block pointer  */
 static	unsigned	DBS = 1024;	/*  Default block size 	*/
 
 static	void	more_core(unsigned);
+static	void	too_large(void);
+
+/*  the largest request whose rounded size and header can't wrap  */
+#define	MAX_REQUEST	(UINT_MAX - 2 * (unsigned) sizeof(Header))
 static	Header	*compact(MemBlk *);
 
 static	CRITICALSECTION	CS;
@@ -116,6 +121,8 @@ void	*MA_malloc(unsigned n, void *p)
 	ENTERCRITICALSECTION(CS);
 	if (!n)
 		++n;
+	if (n > MAX_REQUEST)
+		too_large();
 	sz = RND(n);
 
 	/*  A large block comes from malloc and goes back with free.  Kept in
@@ -245,6 +252,14 @@ void	MA_free(void *arg)
 	LEAVECRITICALSECTION(CS);
 }
 
+static	void	too_large(void)
+{
+#ifndef	__COSMIC__
+	fprintf(stderr, "\nOut of memory.\n");
+#endif
+	exit(1);
+}
+
 static	void	more_core(unsigned n)
 {
 	unsigned  sz;	/*  memory area needed		*/
@@ -289,6 +304,8 @@ void	*MA_realloc(void *arg, unsigned n)
 			LEAVECRITICALSECTION(CS);
 			return h+1;
 		}
+		if (n > MAX_REQUEST)
+			too_large();
 		sz = RND(n);
 		if (!(nh = (Header *) realloc(h, sizeof(Header) + sz)))  {
 #ifndef	__COSMIC__

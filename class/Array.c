@@ -102,14 +102,12 @@ static unsigned char pow2[] = { ~1, ~2, ~4, ~8, ~16, ~32, ~64,
 
 static char OOB[] = "Error: Out of bounds array index.\n"; 
 
-
-
-
+#line 87 "Array.d"
 static INDEX_TYPE shape_mul(int type, INDEX_TYPE n, INDEX_TYPE d) 
 { 
 	INDEX_TYPE es = type == AT_BIT ? 1 : (INDEX_TYPE) _A_esize(type); 
 
-	if (d && (n > UINT_MAX / d || n * d > (UINT_MAX - (BITS_PER_BYTE-1)) / es)) 
+	if (d && (n > UINT_MAX / d || n * d > (INT_MAX - (BITS_PER_BYTE-1)) / es)) 
 		gError(Dynace, "Error: Array shape too large.\n"); 
 	return n * d; 
 } 
@@ -280,7 +278,7 @@ ivmeth int Array_ivm_vBitValue(object self, va_list _rest_)
 	return !!BIT_VAL(iv->iArray, offset); 
 } 
 
-#line 284 "Array.c"
+#line 282 "Array.c"
 
 static	int	Array_ifm_vBitValue(object self, ...)
 {
@@ -294,7 +292,7 @@ static	int	Array_ifm_vBitValue(object self, ...)
 
 
 
-#line 260 "Array.d"
+#line 262 "Array.d"
 ivmeth objrtn Array_ivm_vChangeBitValue(object self, va_list _rest_)
 { Array_iv_t *iv = GetIVs(Array, self);int v = va_arg(_rest_, int) ;
 	int i, r; 
@@ -321,7 +319,7 @@ ivmeth objrtn Array_ivm_vChangeBitValue(object self, va_list _rest_)
 	return self; 
 } 
 
-#line 325 "Array.c"
+#line 323 "Array.c"
 
 static	objrtn	Array_ifm_vChangeBitValue(object self, ...)
 {
@@ -335,7 +333,7 @@ static	objrtn	Array_ifm_vChangeBitValue(object self, ...)
 
 
 
-#line 286 "Array.d"
+#line 288 "Array.d"
 cmeth objrtn Array_cm_gIota(object self, int n)
 { 
 	INDEX_TYPE c; 
@@ -421,7 +419,7 @@ ivmeth objrtn Array_ivm_vReshape(object self, va_list _rest_)
 	return self; 
 } 
 
-#line 425 "Array.c"
+#line 423 "Array.c"
 
 static	objrtn	Array_ifm_vReshape(object self, ...)
 {
@@ -434,7 +432,7 @@ static	objrtn	Array_ifm_vReshape(object self, ...)
 }
 
 
-#line 373 "Array.d"
+#line 375 "Array.d"
 static int _A_esize(int type) 
 { 
 	switch (type) { 
@@ -708,13 +706,13 @@ PMETHOD objrtn Array_Dup(object self, int ntype, int dval, int deep)
 #else 
 
 
-#line 649 "Array.d"
+#line 651 "Array.d"
 #define CONV(tt, ft) while (n--) { *((tt *) nval) = (tt) *((ft *) val); nval = (void *) (1 + (tt *) nval); val = (void *) (1 + (ft *) val); } 
 
-#line 655 "Array.d"
+#line 657 "Array.d"
 #define CONVFI(tt, ft) while (n--) { *((tt *) nval) = (tt) Dtol((double)*(ft *) val); nval = (void *) (1 + (tt *) nval); val = (void *) (1 + (ft *) val); } 
 
-#line 661 "Array.d"
+#line 663 "Array.d"
 #define CONVFD() while (n--) { *((double *) nval) = Ftod(*((float *) val)); nval = (void *) (1 + (double *) nval); val = (void *) (1 + (float *) val); } 
 
 
@@ -729,7 +727,7 @@ PMETHOD objrtn Array_Dup(object self, int ntype, int dval, int deep)
 #endif 
 
 
-#line 674 "Array.d"
+#line 676 "Array.d"
 static int convert(ivType *iv, ivType *iv2) 
 { 
 	INDEX_TYPE m; 
@@ -855,7 +853,7 @@ cmeth objrtn Array_cm_gIndexOrigin(object self, int n)
 	return self; 
 } 
 
-#line 859 "Array.c"
+#line 857 "Array.c"
 
 objrtn	Array_initialize(void)
 {

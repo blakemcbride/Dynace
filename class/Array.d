@@ -80,13 +80,15 @@ static	unsigned char	pow2[] = { ~1, ~2, ~4, ~8, ~16, ~32, ~64,
 static	char	OOB[] = "Error: Out of bounds array index.\n";
 
 /*  n * d, the element count after adding a dimension of size d, checked so
-    neither the count nor the byte size of the data can overflow  */
+    neither the count nor the byte size of the data can overflow.  The byte
+    size is kept to INT_MAX, which leaves room for the allocator's header
+    and rounding and fits the int sizes passed to memcpy and memcmp.  */
 
 static	INDEX_TYPE	shape_mul(int type, INDEX_TYPE n, INDEX_TYPE d)
 {
 	INDEX_TYPE	es = type == AT_BIT ? 1 : (INDEX_TYPE) _A_esize(type);
 
-	if (d  &&  (n > UINT_MAX / d  ||  n * d > (UINT_MAX - (BITS_PER_BYTE-1)) / es))
+	if (d  &&  (n > UINT_MAX / d  ||  n * d > (INT_MAX - (BITS_PER_BYTE-1)) / es))
 		gError(Dynace, "Error: Array shape too large.\n");
 	return n * d;
 }
