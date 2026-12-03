@@ -101,6 +101,7 @@ typedef struct {
 
 PMETHOD objrtn parse(object self, InputStream *is); 
 static char *strsave(char *x); 
+static int char_ref(char *name, char *out); 
 PMETHOD objrtn new_tag(object self, InputStream *is, string *pstr); 
 PMETHOD objrtn parse_attributes(object self, int c, InputStream *is, object owner, string *pstr); 
 PMETHOD void dump_xml(object self, int lvl, object fp, int next); 
@@ -172,7 +173,7 @@ cmeth objrtn XMLNode_cm_gParseString(object self, char *str, long *line, long *c
 	return r; 
 } 
 
-#line 162 "XMLNode.d"
+#line 163 "XMLNode.d"
 #define CHECK_SIZE if (p - pstr->buf >= pstr->sz - 3) { char *tp = pstr->buf; pstr->sz *= 2; pstr->buf = (char *) realloc(pstr->buf, pstr->sz); p = pstr->buf + (p-tp); } 
 
 
@@ -301,13 +302,13 @@ PMETHOD objrtn parse(object self, InputStream *is)
 			} 
 			p = str.buf; 
 		} else if (c == '&') { 
-			char esc[10]; 
+			char esc[20]; 
 			int i = 0; 
 
 			CHECK_SIZE; 
 			do { 
 				c = GETC(is); 
-				if (c == EOF || i > 8) 
+				if (c == EOF || i > 18) 
 					goto er1; 
 				if (c == ';') 
 					break; 
@@ -324,8 +325,15 @@ PMETHOD objrtn parse(object self, InputStream *is)
 				*p++ = '\''; 
 			else if (!strcmp(esc, "quot")) 
 				*p++ = '"'; 
-			else 
-				goto er1; 
+			else { 
+				char u[4]; 
+				int k, nb = char_ref(esc, u); 
+
+				if (!nb) 
+					goto er1; 
+				for (k=0 ; k < nb ; k++) 
+					ADDCHR(u[k]); 
+			} 
 		} else 
 			ADDCHR(c); 
 	} 
@@ -641,7 +649,7 @@ PMETHOD objrtn parse_attributes(object self, int c, InputStream *is, object owne
 				int i; 
 
 				for (i = 0, ap = abuf, c = GETC(is) ; c != ';' ; i++) { 
-					if (c == EOF || i > 10) 
+					if (c == EOF || i > 18) 
 						return gDeepDispose(s); 
 					*ap++ = c; 
 					c = GETC(is); 
@@ -658,8 +666,15 @@ PMETHOD objrtn parse_attributes(object self, int c, InputStream *is, object owne
 					*p++ = '\''; 
 				else if (!strcmp(abuf, "quot")) 
 					*p++ = '"'; 
-				else 
-					return gDeepDispose(s); 
+				else { 
+					char u[4]; 
+					int k, nb = char_ref(abuf, u); 
+
+					if (!nb) 
+						return gDeepDispose(s); 
+					for (k=0 ; k < nb ; k++) 
+						ADDCHR(u[k]); 
+				} 
 			} else 
 				ADDCHR(c); 
 
@@ -682,7 +697,7 @@ PMETHOD objrtn parse_attributes(object self, int c, InputStream *is, object owne
 	return s; 
 } 
 
-#line 675 "XMLNode.d"
+#line 690 "XMLNode.d"
 static object splice_list(object list, object rest) 
 { 
 	object t = list; 
@@ -903,6 +918,56 @@ imeth objrtn XMLNode_im_gSetNodeValue(object self, char *txt)
 		} 
 	} 
 	return self; 
+} 
+
+#line 916 "XMLNode.d"
+static int char_ref(char *name, char *out) 
+{ 
+	unsigned long v = 0; 
+	int hex = 0, d; 
+
+	if (*name++ != '#') 
+		return 0; 
+	if (*name == 'x') { 
+		hex = 1; 
+		name++; 
+	} 
+	if (!*name) 
+		return 0; 
+	for ( ; *name ; name++) { 
+		if (isdigit((unsigned char) *name)) 
+			d = *name - '0'; 
+		else if (hex && isxdigit((unsigned char) *name)) 
+			d = tolower((unsigned char) *name) - 'a' + 10; 
+		else 
+			return 0; 
+		v = v * (hex ? 16 : 10) + d; 
+		if (v > 0x10FFFF) 
+			return 0; 
+	} 
+	if (v < 0x20 && v != 0x9 && v != 0xA && v != 0xD || 
+		v >= 0xD800 && v <= 0xDFFF || v == 0xFFFE || v == 0xFFFF) 
+		return 0; 
+	if (v < 0x80) { 
+		out[0] = (char) v; 
+		return 1; 
+	} 
+	if (v < 0x800) { 
+		out[0] = (char) (0xC0 | v >> 6); 
+		out[1] = (char) (0x80 | (v & 0x3F)); 
+		return 2; 
+	} 
+	if (v < 0x10000) { 
+		out[0] = (char) (0xE0 | v >> 12); 
+		out[1] = (char) (0x80 | (v >> 6 & 0x3F)); 
+		out[2] = (char) (0x80 | (v & 0x3F)); 
+		return 3; 
+	} 
+	out[0] = (char) (0xF0 | v >> 18); 
+	out[1] = (char) (0x80 | (v >> 12 & 0x3F)); 
+	out[2] = (char) (0x80 | (v >> 6 & 0x3F)); 
+	out[3] = (char) (0x80 | (v & 0x3F)); 
+	return 4; 
 } 
 
 static char *strsave(char *s) 
@@ -1147,7 +1212,7 @@ static int isAllSpace(char *s)
 #endif 
 
 
-#line 1138 "XMLNode.d"
+#line 1206 "XMLNode.d"
 imeth char * XMLNode_im_gName(object self)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	return iv->iName; 
@@ -1543,7 +1608,7 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 } 
 
 
-#line 1558 "XMLNode.d"
+#line 1626 "XMLNode.d"
 PMETHOD objrtn pXPath(object self, char *path)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	char name[128], *p, sub_attr[128], sub_val[128]; 
@@ -1851,7 +1916,7 @@ main(int argc, char *argv[])
 #else 
 
 
-#line 1863 "XMLNode.d"
+#line 1931 "XMLNode.d"
 	dom = gNewDocument(XMLNode); 
 	gAppendChild(dom, res=gCreateElement(XMLNode, "FatCat")); 
 	gSetAttribute(res, "COLOR", "Red"); 
@@ -1860,14 +1925,14 @@ main(int argc, char *argv[])
 #endif 
 
 
-#line 1869 "XMLNode.d"
+#line 1937 "XMLNode.d"
 	return 0; 
 } 
 
 #endif 
 
 
-#line 1871 "XMLNode.c"
+#line 1936 "XMLNode.c"
 
 objrtn	XMLNode_initialize(void)
 {

@@ -82,6 +82,7 @@ typedef	struct {
 
 private	cmeth	object	parse(InputStream *is);
 static	char	*strsave(char *x);
+static	int	char_ref(char *name, char *out);
 private	cmeth	object	new_tag(InputStream *is, string *pstr);
 private	cmeth	object	parse_attributes(int c, InputStream *is, object owner, string *pstr);
 private	imeth	void	dump_xml(int lvl, object fp, int next);
@@ -287,13 +288,13 @@ private	cmeth	object	parse(InputStream *is)
 			}
 			p = str.buf;
 		} else if (c == '&') {
-			char	esc[10];
+			char	esc[20];
 			int	i = 0;
 
 			CHECK_SIZE;
 			do {
 				c = GETC(is);
-				if (c == EOF  ||  i > 8)
+				if (c == EOF  ||  i > 18)
 					goto er1;
 				if (c == ';')
 					break;
@@ -310,8 +311,15 @@ private	cmeth	object	parse(InputStream *is)
 				*p++ = '\'';
 			else if (!strcmp(esc, "quot"))
 				*p++ = '"';
-			else
-				goto er1;
+			else {
+				char	u[4];
+				int	k, nb = char_ref(esc, u);
+
+				if (!nb)
+					goto er1;
+				for (k=0 ; k < nb ; k++)
+					ADDCHR(u[k]);
+			}
 		} else 
 			ADDCHR(c);
 	}
@@ -627,7 +635,7 @@ private	cmeth	object	parse_attributes(int c, InputStream *is, object owner, stri
 				int	i;
 				
 				for (i = 0, ap = abuf, c = GETC(is) ; c != ';' ; i++) {
-					if (c == EOF  ||  i > 10)
+					if (c == EOF  ||  i > 18)
 						return gDeepDispose(s);
 					*ap++ = c;
 					c = GETC(is);
@@ -644,8 +652,15 @@ private	cmeth	object	parse_attributes(int c, InputStream *is, object owner, stri
 					*p++ = '\'';
 				else if (!strcmp(abuf, "quot"))
 					*p++ = '"';
-				else
-					return gDeepDispose(s);
+				else {
+					char	u[4];
+					int	k, nb = char_ref(abuf, u);
+
+					if (!nb)
+						return gDeepDispose(s);
+					for (k=0 ; k < nb ; k++)
+						ADDCHR(u[k]);
+				}
 			} else
 				ADDCHR(c);
 //				*p++ = c;
@@ -892,6 +907,59 @@ imeth	gSetNodeValue(char *txt)
 			}
 	}
 	return self;
+}
+
+/*  Decode a character reference, the text between '&' and ';' ("#65" or
+    "#x41"), into UTF-8 in out.  Returns the number of bytes, or 0 if it
+    isn't a reference to a character XML allows.  */
+
+static	int	char_ref(char *name, char *out)
+{
+	unsigned long	v = 0;
+	int	hex = 0, d;
+
+	if (*name++ != '#')
+		return 0;
+	if (*name == 'x') {
+		hex = 1;
+		name++;
+	}
+	if (!*name)
+		return 0;
+	for ( ; *name ; name++) {
+		if (isdigit((unsigned char) *name))
+			d = *name - '0';
+		else if (hex  &&  isxdigit((unsigned char) *name))
+			d = tolower((unsigned char) *name) - 'a' + 10;
+		else
+			return 0;
+		v = v * (hex ? 16 : 10) + d;
+		if (v > 0x10FFFF)
+			return 0;
+	}
+	if (v < 0x20  &&  v != 0x9  &&  v != 0xA  &&  v != 0xD  ||
+	    v >= 0xD800  &&  v <= 0xDFFF  ||  v == 0xFFFE  ||  v == 0xFFFF)
+		return 0;
+	if (v < 0x80) {
+		out[0] = (char) v;
+		return 1;
+	}
+	if (v < 0x800) {
+		out[0] = (char) (0xC0 | v >> 6);
+		out[1] = (char) (0x80 | (v & 0x3F));
+		return 2;
+	}
+	if (v < 0x10000) {
+		out[0] = (char) (0xE0 | v >> 12);
+		out[1] = (char) (0x80 | (v >> 6 & 0x3F));
+		out[2] = (char) (0x80 | (v & 0x3F));
+		return 3;
+	}
+	out[0] = (char) (0xF0 | v >> 18);
+	out[1] = (char) (0x80 | (v >> 12 & 0x3F));
+	out[2] = (char) (0x80 | (v >> 6 & 0x3F));
+	out[3] = (char) (0x80 | (v & 0x3F));
+	return 4;
 }
 
 static	char	*strsave(char *s)
