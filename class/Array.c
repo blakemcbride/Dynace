@@ -542,18 +542,22 @@ imeth objrtn Array_im_gStringRep(object self)
 	return s; 
 } 
 
+
+
+#define VALBUF 400 
+
 static void _fmt(char *buf, char *fmt, void *var, int typ) 
 { 
 	switch (typ) { 
-		case AT_CHAR: sprintf(buf, fmt, *((char *) var)); break; 
-		case AT_SHRT: sprintf(buf, fmt, *((short *) var)); break; 
-		case AT_USHT: sprintf(buf, fmt, *((_ushort *) var)); break; 
-		case AT_INT: sprintf(buf, fmt, *((int *) var)); break; 
-		case AT_LONG: sprintf(buf, fmt, *((long *) var)); break; 
-		case AT_FLOT: sprintf(buf, fmt, *((float *) var)); break; 
-		case AT_DBLE: sprintf(buf, fmt, *((double *) var)); break; 
-		case AT_OBJ: sprintf(buf, fmt, *((object *) var)); break; 
-		case AT_PNTR: sprintf(buf, fmt, *((void **) var)); break; 
+		case AT_CHAR: snprintf(buf, VALBUF, fmt, *((char *) var)); break; 
+		case AT_SHRT: snprintf(buf, VALBUF, fmt, *((short *) var)); break; 
+		case AT_USHT: snprintf(buf, VALBUF, fmt, *((_ushort *) var)); break; 
+		case AT_INT: snprintf(buf, VALBUF, fmt, *((int *) var)); break; 
+		case AT_LONG: snprintf(buf, VALBUF, fmt, *((long *) var)); break; 
+		case AT_FLOT: snprintf(buf, VALBUF, fmt, *((float *) var)); break; 
+		case AT_DBLE: snprintf(buf, VALBUF, fmt, *((double *) var)); break; 
+		case AT_OBJ: snprintf(buf, VALBUF, fmt, *((object *) var)); break; 
+		case AT_PNTR: snprintf(buf, VALBUF, fmt, *((void **) var)); break; 
 	} 
 } 
 
@@ -561,7 +565,7 @@ static void print_val(object str, ivType *iv, char *fmt1, char *fmt2)
 { 
 	INDEX_TYPE i, bit_indx = 0; 
 	int s = _A_esize(iv->iType); 
-	char buf[60], *val; 
+	char buf[VALBUF], *val; 
 
 	switch (iv->iRank) { 
 		case 0: if (iv->iType != AT_BIT) { 
@@ -704,13 +708,13 @@ PMETHOD objrtn Array_Dup(object self, int ntype, int dval, int deep)
 #else 
 
 
-#line 645 "Array.d"
+#line 649 "Array.d"
 #define CONV(tt, ft) while (n--) { *((tt *) nval) = (tt) *((ft *) val); nval = (void *) (1 + (tt *) nval); val = (void *) (1 + (ft *) val); } 
 
-#line 651 "Array.d"
+#line 655 "Array.d"
 #define CONVFI(tt, ft) while (n--) { *((tt *) nval) = (tt) Dtol((double)*(ft *) val); nval = (void *) (1 + (tt *) nval); val = (void *) (1 + (ft *) val); } 
 
-#line 657 "Array.d"
+#line 661 "Array.d"
 #define CONVFD() while (n--) { *((double *) nval) = Ftod(*((float *) val)); nval = (void *) (1 + (double *) nval); val = (void *) (1 + (float *) val); } 
 
 
@@ -725,7 +729,7 @@ PMETHOD objrtn Array_Dup(object self, int ntype, int dval, int deep)
 #endif 
 
 
-#line 670 "Array.d"
+#line 674 "Array.d"
 static int convert(ivType *iv, ivType *iv2) 
 { 
 	INDEX_TYPE m; 
@@ -851,7 +855,7 @@ cmeth objrtn Array_cm_gIndexOrigin(object self, int n)
 	return self; 
 } 
 
-#line 855 "Array.c"
+#line 859 "Array.c"
 
 objrtn	Array_initialize(void)
 {

@@ -477,18 +477,22 @@ imeth	gStringRep()
 	return s;
 }
 
+/*  The size of print_val's buffer: "%lf" prints every integer digit, and
+    -DBL_MAX takes 318 characters.  */
+#define	VALBUF	400
+
 static	void	_fmt(char *buf, char *fmt, void *var, int typ)
 {
 	switch (typ)  {
-	case AT_CHAR:	sprintf(buf, fmt, *((char *) var));	break;
-	case AT_SHRT:	sprintf(buf, fmt, *((short *) var));	break;
-	case AT_USHT:	sprintf(buf, fmt, *((_ushort *) var));	break;
-	case AT_INT:	sprintf(buf, fmt, *((int *) var));	break;
-	case AT_LONG:	sprintf(buf, fmt, *((long *) var));	break;
-	case AT_FLOT:	sprintf(buf, fmt, *((float *) var));	break;
-	case AT_DBLE:	sprintf(buf, fmt, *((double *) var));	break;
-	case AT_OBJ:	sprintf(buf, fmt, *((object *) var));	break;
-	case AT_PNTR:	sprintf(buf, fmt, *((void **) var));	break;
+	case AT_CHAR:	snprintf(buf, VALBUF, fmt, *((char *) var));	break;
+	case AT_SHRT:	snprintf(buf, VALBUF, fmt, *((short *) var));	break;
+	case AT_USHT:	snprintf(buf, VALBUF, fmt, *((_ushort *) var));	break;
+	case AT_INT:	snprintf(buf, VALBUF, fmt, *((int *) var));	break;
+	case AT_LONG:	snprintf(buf, VALBUF, fmt, *((long *) var));	break;
+	case AT_FLOT:	snprintf(buf, VALBUF, fmt, *((float *) var));	break;
+	case AT_DBLE:	snprintf(buf, VALBUF, fmt, *((double *) var));	break;
+	case AT_OBJ:	snprintf(buf, VALBUF, fmt, *((object *) var));	break;
+	case AT_PNTR:	snprintf(buf, VALBUF, fmt, *((void **) var));	break;
 	}
 }
 
@@ -496,7 +500,7 @@ static	void	print_val(object str, ivType *iv, char *fmt1, char *fmt2)
 {
 	INDEX_TYPE	i, bit_indx = 0;
 	int	s = _A_esize(iType);
-	char	buf[60], *val;
+	char	buf[VALBUF], *val;
 	
 	switch (iRank)  {
 		case 0:	if (iType != AT_BIT)  {
