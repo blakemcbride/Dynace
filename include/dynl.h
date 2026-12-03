@@ -555,12 +555,12 @@ void	(*gInvalidObject)(object self, int argn, object arg1);
 
 
 #define FW_GENERIC(g) 						\
+	YIELD;	/*  before the check: the switch may dispose self  */	\
 	if (_CheckObjects_)  {					\
 		if (!IsObj(self))				\
 			gInvalidObject(Generic(g), 1, self);	\
 		_LastGeneric_ = Generic(g);			\
 	}							\
-	YIELD;							\
 	if (!(_meth_ = MethodPointer(g, self)))			\
 		MethodPointer(g, self) = _meth_ = _FindMethod(self, Generic(g))
 	
@@ -603,12 +603,12 @@ extern	void	(*gInvalidObject)(object self, int argn, object arg1);
 #ifndef	SMALL_FW
 
 #define FW_GENERIC(g) 						\
+	YIELD;	/*  before the check: the switch may dispose self  */	\
 	if (_CheckObjects_)  {					\
 		if (!IsObj(self))				\
 			gInvalidObject(Generic(g), 1, self);	\
 		_LastGeneric_ = Generic(g);			\
 	}							\
-	YIELD;							\
 	if (!(_meth_ = MethodPointer(g, self)))			\
 		_meth_ = _FindMethod(self, Generic(g))
 

@@ -110,9 +110,22 @@ static object blocker(object *tp, unsigned long sn)
 { 
 	object t = *tp; 
 
+
+	INHIBIT_THREADER; 
 	if (t && (!IsObj(t) || gObjectSerialNumber(t) != sn || gState(t) == DONE_THREAD)) 
 		*tp = t = NULL; 
+	ENABLE_THREADER; 
 	return t; 
+} 
+
+
+
+static void release_blocker(object *tp, unsigned long sn) 
+{ 
+	INHIBIT_THREADER; 
+	if (blocker(tp, sn)) 
+		gRelease(*tp, 0); 
+	ENABLE_THREADER; 
 } 
 
 
@@ -158,8 +171,7 @@ imeth int Pipe_im_gWrite(object self, char *buf, unsigned sz)
 			buf += bytes; 
 			sz -= bytes; 
 			w += bytes; 
-			if (blocker(&iv->iRblk, iv->iRblkSN)) 
-				gRelease(iv->iRblk, 0); 
+			release_blocker(&iv->iRblk, iv->iRblkSN); 
 		} 
 
 
@@ -194,8 +206,7 @@ imeth int Pipe_im_gRead(object self, char *buf, unsigned sz)
 			iv->iRptr += bg; 
 			sz -= bg; 
 			tr += bg; 
-			if (blocker(&iv->iWblk, iv->iWblkSN)) 
-				gRelease(iv->iWblk, 0); 
+			release_blocker(&iv->iWblk, iv->iWblkSN); 
 		} 
 
 		INHIBIT_THREADER; 
@@ -234,8 +245,7 @@ imeth char * Pipe_im_gGets(object self, char *buf, int sz)
 			iv->iRptr += bg; 
 			sz -= bg; 
 			tr += bg; 
-			if (blocker(&iv->iWblk, iv->iWblkSN)) 
-				gRelease(iv->iWblk, 0); 
+			release_blocker(&iv->iWblk, iv->iWblkSN); 
 		} 
 
 		INHIBIT_THREADER; 
@@ -299,7 +309,7 @@ imeth long Pipe_im_gLength(object self)
 	} 
 #endif 
 
-#line 280 "Pipe.d"
+#line 290 "Pipe.d"
 		return (long)(iv->iWptr - iv->iRptr); 
 } 
 
@@ -313,7 +323,7 @@ imeth int Pipe_im_gRoom(object self)
 	} 
 #endif 
 
-#line 292 "Pipe.d"
+#line 302 "Pipe.d"
 		return (int)(iv->iBufsiz - (iv->iWptr - iv->iRptr)); 
 } 
 
@@ -349,8 +359,7 @@ imeth long Pipe_im_gAdvance(object self, long sz)
 			iv->iRptr += bg; 
 			sz -= bg; 
 			tr += bg; 
-			if (blocker(&iv->iWblk, iv->iWblkSN)) 
-				gRelease(iv->iWblk, 0); 
+			release_blocker(&iv->iWblk, iv->iWblkSN); 
 		} 
 
 		INHIBIT_THREADER; 
@@ -377,7 +386,7 @@ imeth int Pipe_im_gEndOfStream(object self)
 } 
 
 
-#line 381 "Pipe.c"
+#line 390 "Pipe.c"
 
 objrtn	Pipe_initialize(void)
 {

@@ -1651,14 +1651,15 @@ ofun	_FindMethod(object i, object generic)
 	/*  shouldn't have to check generic because _FindMethod is used by
 	    macros which set the argument  */
 
+	/*  Switch threads first: the receiver may be disposed by the thread
+	    that runs, and it is checked and used after the switch.  */
+	YIELD;
+
 	if (_CheckObjects_)  {
 		if (!_IsObj(i))
 			gInvalidObject(generic, 1, i);
 		_LastGeneric_ = generic;
 	}
-
-
-	YIELD;
 
 	cls = ClassOf(i);
 

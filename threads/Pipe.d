@@ -89,9 +89,22 @@ static	object	blocker(object *tp, unsigned long sn)
 {
 	object	t = *tp;
 
+	/*  no switch between the IsObj test and the calls  */
+	INHIBIT_THREADER;
 	if (t  &&  (!IsObj(t)  ||  gObjectSerialNumber(t) != sn  ||  gState(t) == DONE_THREAD))
 		*tp = t = NULL;
+	ENABLE_THREADER;
 	return t;
+}
+
+/*  release the thread blocked in *tp, if it is still there  */
+
+static	void	release_blocker(object *tp, unsigned long sn)
+{
+	INHIBIT_THREADER;	/*  so it can't be disposed before the release  */
+	if (blocker(tp, sn))
+		gRelease(*tp, 0);
+	ENABLE_THREADER;
 }
 
 /*  block the current thread on the pipe until another thread releases it  */
@@ -137,8 +150,7 @@ imeth	int	gWrite(object self, char *buf, unsigned sz)
 			buf += bytes;
 			sz -= bytes;
 			w += bytes;
-			if (blocker(&iRblk, iRblkSN))
-				gRelease(iRblk, 0);
+			release_blocker(&iRblk, iRblkSN);
 		}
 		/*  the following line is needed because the above release might have cause
 		    more room - if the read thread has a higher priority  */
@@ -173,8 +185,7 @@ imeth	int	gRead(object self, char *buf, unsigned sz)
 			iRptr += bg;
 			sz -= bg;
 			tr += bg;
-			if (blocker(&iWblk, iWblkSN))
-				gRelease(iWblk, 0);
+			release_blocker(&iWblk, iWblkSN);
 		}
 /*  the following line is needed because the above release may add bytes */
 		INHIBIT_THREADER;  /*  so the writer can't run between the check and the hold  */
@@ -213,8 +224,7 @@ imeth	char	*gGets(object self, char *buf, int sz)
 			iRptr += bg;
 			sz -= bg;
 			tr += bg;
-			if (blocker(&iWblk, iWblkSN))
-				gRelease(iWblk, 0);
+			release_blocker(&iWblk, iWblkSN);
 		}
 /*  the following line is needed because the above release may add bytes */
 		INHIBIT_THREADER;  /*  so the writer can't run between the check and the hold  */
@@ -324,8 +334,7 @@ imeth	long	gAdvance(object self, long sz)
 			iRptr += bg;
 			sz -= bg;
 			tr += bg;
-			if (blocker(&iWblk, iWblkSN))
-				gRelease(iWblk, 0);
+			release_blocker(&iWblk, iWblkSN);
 		}
 /*  the following line is needed because the above release may add bytes */
 		INHIBIT_THREADER;  /*  so the writer can't run between the check and the hold  */
