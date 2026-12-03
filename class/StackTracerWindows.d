@@ -53,6 +53,10 @@
 #include <sys\stat.h>
 #include <sys\locking.h>
 #include <io.h>
+#include <stdarg.h>
+
+#define	REPORT_SIZE	64000	//  characters in a report buffer (szText)
+#define	MAX_FRAMES	500	//  frames a stack walk reports at most
 
 // Make typedefs for some IMAGEHLP.DLL functions so that we can use them
 // with GetProcAddress
@@ -461,12 +465,29 @@ private imeth BOOL pGetLogicalAddress(LPCVOID addr, PTSTR szModule, DWORD len, D
 	return FALSE;   // Should never get here!
 }
 
+/*  Append to a report buffer of REPORT_SIZE characters, truncating rather
+    than overflowing it.  */
+
+static void report_add(LPTSTR szText, LPCTSTR fmt, ...)
+{
+	size_t	len = _tcslen(szText);
+	va_list	ap;
+
+	if (len >= REPORT_SIZE - 1)
+		return;
+	va_start(ap, fmt);
+	_vsntprintf(szText + len, REPORT_SIZE - 1 - len, fmt, ap);
+	va_end(ap);
+	szText[REPORT_SIZE - 1] = _T('\0');
+}
+
 private imeth void pImagehlpStackWalk(LPTSTR szText, PCONTEXT pContext )
 {
 #ifndef _M_X64
 	STACKFRAME sf;
+	int	frames = 0;
 
-	_tcscat(szText, _T("\n") );
+	report_add(szText, _T("\n") );
 	memset( &sf, 0, sizeof(sf) );
 
 	// Initialize the STACKFRAME structure for the first call.  This is only
@@ -478,7 +499,8 @@ private imeth void pImagehlpStackWalk(LPTSTR szText, PCONTEXT pContext )
 	sf.AddrFrame.Offset    = pContext->Ebp;
 	sf.AddrFrame.Mode      = AddrModeFlat;
 
-	while ( 1 ) {
+	//  deep recursion is cut short; report_add keeps to the buffer anyway
+	while ( frames++ < MAX_FRAMES  &&  _tcslen(szText) < REPORT_SIZE - 1 ) {
 		DWORD dwTempDis = 0; 
 		BYTE symbolBuffer[ sizeof(IMAGEHLP_SYMBOL) + 512 ];
 		PIMAGEHLP_SYMBOL pSymbol = (PIMAGEHLP_SYMBOL)symbolBuffer;
@@ -516,7 +538,7 @@ private imeth void pImagehlpStackWalk(LPTSTR szText, PCONTEXT pContext )
 		if ( _SymGetSymFromAddr(GetCurrentProcess(), sf.AddrPC.Offset,
 					&symDisplacement, pSymbol))
 		{
-			_stprintf(szText + _tcslen(szText), _T("%hs() "), pSymbol->Name);
+			report_add(szText, _T("%hs() "), pSymbol->Name);
 		}
 
 		if (_SymGetLineFromAddr)
@@ -543,7 +565,7 @@ private imeth void pImagehlpStackWalk(LPTSTR szText, PCONTEXT pContext )
 			char ext[_MAX_EXT];
 
 			_splitpath(line.FileName, NULL, NULL, fname, ext);
-			_stprintf(szText + _tcslen(szText), _T("in %hs%hs line %ld\n"), fname, ext, line.LineNumber);
+			report_add(szText, _T("in %hs%hs line %ld\n"), fname, ext, line.LineNumber);
 		}
 		else    // No symbol found.  Print out the logical address instead.
 		{
@@ -557,12 +579,12 @@ private imeth void pImagehlpStackWalk(LPTSTR szText, PCONTEXT pContext )
 			{
 				_splitpath(szModule, NULL, NULL, fname, ext);
 
-				_stprintf(szText + _tcslen(szText), _T("%04X:%08X %s%s\n"),
+				report_add(szText, _T("%04X:%08X %s%s\n"),
 					  section, offset, fname, ext );
 			}
 			else
 			{
-				_tcscat(szText, _T(" Unrecognized file format in stackframe.\n"));
+				report_add(szText, _T(" Unrecognized file format in stackframe.\n"));
 			}
 		}
 	}
@@ -578,7 +600,7 @@ private imeth void pGenerateExceptionReport(LPTSTR szText, PEXCEPTION_POINTERS p
 
 	if (_SymSetOptions == 0)
 	{
-		_tcscat(szText, "Unable to load imagehlp.dll\n");
+		report_add(szText, _T("Unable to load imagehlp.dll\n"));
 		return;
 	}
 
@@ -598,13 +620,13 @@ private imeth void pGenerateExceptionReport(LPTSTR szText, PEXCEPTION_POINTERS p
 			0,
 			NULL 
 			);
-		_stprintf(szText + _tcslen(szText), "SymInitialize Error: %s\n", (char *)lpMsgBuf);
+		report_add(szText, _T("SymInitialize Error: %s\n"), (char *)lpMsgBuf);
 		if (lpMsgBuf)
 			LocalFree( lpMsgBuf );
 		return;
 	}
 	// First print information about the type of fault
-	_stprintf(szText + _tcslen(szText),  _T("Exception code: %08X %s\n"),
+	report_add(szText,  _T("Exception code: %08X %s\n"),
 		  pExceptionRecord->ExceptionCode,
 		  pGetExceptionString(self, pExceptionRecord->ExceptionCode) );
 
@@ -616,7 +638,7 @@ private imeth void pGenerateExceptionReport(LPTSTR szText, PEXCEPTION_POINTERS p
 
 	pImagehlpStackWalk(self, szText, pCtx );
 	_SymCleanup(GetCurrentProcess());
-	_tcscat(szText, _T("\n") );
+	report_add(szText, _T("\n") );
 }
 
 private imeth LONG pExecutePrevious(PEXCEPTION_POINTERS pExceptionInfo)
@@ -629,7 +651,7 @@ private imeth LONG pExecutePrevious(PEXCEPTION_POINTERS pExceptionInfo)
 
 static LONG WINAPI ST_UnhandledExceptionFilter(PEXCEPTION_POINTERS pExceptionInfo )
 {
-	TCHAR szText[64000];
+	TCHAR szText[REPORT_SIZE];
 	object tracer = gGetTracer(StackTracer);
 	char szTime[128];
 	char szDate[128];
@@ -682,7 +704,7 @@ private imeth void pGetStackDumpText(LPTSTR szText)
 
 imeth    gGetStackDumpText()
 {
-	TCHAR szText[64000];
+	TCHAR szText[REPORT_SIZE];
 	szText[0] = '\0';
 	pGetStackDumpText(self, szText);
 	return gNewWithStr(String, szText);
@@ -690,7 +712,7 @@ imeth    gGetStackDumpText()
 
 imeth void gStackDump(char *pszMessage)
 {
-	TCHAR szText[64000];
+	TCHAR szText[REPORT_SIZE];
 	char szTime[128];
 	char szDate[128];
 

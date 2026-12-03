@@ -66,6 +66,10 @@
 #include <sys\stat.h> 
 #include <sys\locking.h> 
 #include <io.h> 
+#include <stdarg.h> 
+
+#define REPORT_SIZE 64000 
+#define MAX_FRAMES 500 
 
 
 
@@ -93,8 +97,11 @@ typedef DWORD (__stdcall *SYMSETOPTIONSPROC)( DWORD );
 
 object	StackTracer_c;
 
+object	StackTracer_cp;
+#define	StackTracer_c	StackTracer_cp
 
-#line 98 "StackTracerWindows.c"
+
+#line 105 "StackTracerWindows.c"
 typedef struct  _StackTracer_iv_t  {
 	LPTOP_LEVEL_EXCEPTION_FILTER iPreviousFilter;
 	TCHAR iLogFileName [ MAX_PATH ];
@@ -104,12 +111,12 @@ typedef struct  _StackTracer_iv_t  {
 }	StackTracer_iv_t;
 
 
-#line 108 "StackTracerWindows.c"
+#line 115 "StackTracerWindows.c"
 typedef struct  _StackTracer_cv_t  {
 	object cTracer;
-	char cImageName [ 255 ];
-	char cPDBPath [ 255 ];
-	char cAppName [ 255 ];
+	char cImageName [ MAX_PATH ];
+	char cPDBPath [ MAX_PATH ];
+	char cAppName [ MAX_PATH ];
 	char cImageHlpVersion [ 32 ];
 	SYMINITIALIZEPROC _SymInitialize;
 	SYMCLEANUPPROC _SymCleanup;
@@ -124,15 +131,16 @@ typedef struct  _StackTracer_cv_t  {
 static	StackTracer_cv_t	*StackTracer_cv;
 
 
-#line 103 "StackTracerWindows.d"
+#line 107 "StackTracerWindows.d"
 static int command_line_error_handler(char *msg); 
 
 static int lock_file(char *file) 
 { 
 	int h; 
-	char buf[256]; 
+	char buf[MAX_PATH+16]; 
 
-	sprintf(buf, "%s.lck", file); 
+	_snprintf(buf, sizeof(buf), "%s.lck", file); 
+	buf[sizeof(buf)-1] = '\0'; 
 	h = open(buf, _O_CREAT | _O_TRUNC |_O_WRONLY, _S_IREAD | _S_IWRITE); 
 	if (h == -1) 
 		return h; 
@@ -162,14 +170,15 @@ PMETHOD void pLogMessage(object self, LPCTSTR pszMessage)
 	lf = lock_file(iv->iLogFileName); 
 	if (!_stat(iv->iLogFileName, &sb) && sb.st_size > MAX_SIZE) { 
 		int h2; 
-		char *buf, tmpfile[256], *p; 
+		char *buf, tmpfile[MAX_PATH+16], *p; 
 
-		if (!(h = open(iv->iLogFileName, _O_BINARY | _O_RDONLY))) { 
+		if ((h = open(iv->iLogFileName, _O_BINARY | _O_RDONLY)) == -1) { 
 			unlock_file(lf); 
 			return; 
 		} 
-		sprintf(tmpfile, "%s.tmp", iv->iLogFileName); 
-		if (!(h2 = open(tmpfile, _O_TRUNC | _O_CREAT | _O_BINARY | _O_WRONLY, _S_IREAD | _S_IWRITE))) { 
+		_snprintf(tmpfile, sizeof(tmpfile), "%s.tmp", iv->iLogFileName); 
+		tmpfile[sizeof(tmpfile)-1] = '\0'; 
+		if ((h2 = open(tmpfile, _O_TRUNC | _O_CREAT | _O_BINARY | _O_WRONLY, _S_IREAD | _S_IWRITE)) == -1) { 
 			close(h); 
 			unlock_file(lf); 
 			return; 
@@ -272,7 +281,7 @@ static void init_class()
 	StackTracer_cv->_SymGetLineFromAddr = (SYMGETLINEFROMADDRPROC)GetProcAddress( hModImagehlp, 
 		"SymGetLineFromAddr" ); 
 
-#line 257 "StackTracerWindows.d"
+#line 263 "StackTracerWindows.d"
 	StackTracer_cv->_SymSetOptions = (SYMSETOPTIONSPROC)GetProcAddress( hModImagehlp, 
 		"SymSetOptions" ); 
 	if ( !StackTracer_cv->_SymSetOptions ) 
@@ -306,14 +315,12 @@ imeth int StackTracer_im_gIsDisplayOn(object self)
 imeth objrtn StackTracer_im_gGetLogFileName(object self)
 { StackTracer_iv_t *iv = GetIVs(StackTracer, self);
 	return gNewWithStr(String, iv->iLogFileName); 
-}
-
-#line 290 "StackTracerWindows.d"
-; 
+} 
 
 imeth objrtn StackTracer_im_gSetLogFileName(object self, char *logFileName)
 { StackTracer_iv_t *iv = GetIVs(StackTracer, self);
-	strcpy(iv->iLogFileName, logFileName); 
+	strncpy(iv->iLogFileName, logFileName, MAX_PATH - 1); 
+	iv->iLogFileName[MAX_PATH - 1] = '\0'; 
 	return self; 
 } 
 
@@ -480,12 +487,29 @@ PMETHOD BOOL pGetLogicalAddress(object self, LPCVOID addr, PTSTR szModule, DWORD
 	return FALSE; 
 } 
 
+
+
+
+static void report_add(LPTSTR szText, LPCTSTR fmt, ...) 
+{ 
+	size_t len = _tcslen(szText); 
+	va_list ap; 
+
+	if (len >= REPORT_SIZE - 1) 
+		return; 
+	va_start(ap, fmt); 
+	_vsntprintf(szText + len, REPORT_SIZE - 1 - len, fmt, ap); 
+	va_end(ap); 
+	szText[REPORT_SIZE - 1] = _T('\0'); 
+} 
+
 PMETHOD void pImagehlpStackWalk(object self, LPTSTR szText, PCONTEXT pContext)
 { 
 #ifndef _M_X64 
 		STACKFRAME sf; 
+	int frames = 0; 
 
-	_tcscat(szText, _T("\n") ); 
+	report_add(szText, _T("\n") ); 
 	memset( &sf, 0, sizeof(sf) ); 
 
 
@@ -497,7 +521,8 @@ PMETHOD void pImagehlpStackWalk(object self, LPTSTR szText, PCONTEXT pContext)
 	sf.AddrFrame.Offset = pContext->Ebp; 
 	sf.AddrFrame.Mode = AddrModeFlat; 
 
-	while ( 1 ) { 
+
+	while ( frames++ < MAX_FRAMES && _tcslen(szText) < REPORT_SIZE - 1 ) { 
 		DWORD dwTempDis = 0; 
 		BYTE symbolBuffer[ sizeof(IMAGEHLP_SYMBOL) + 512 ]; 
 		PIMAGEHLP_SYMBOL pSymbol = (PIMAGEHLP_SYMBOL)symbolBuffer; 
@@ -518,7 +543,7 @@ PMETHOD void pImagehlpStackWalk(object self, LPTSTR szText, PCONTEXT pContext)
 
 		if ( 0 == sf.AddrFrame.Offset ) 
 			break; 
-#line 508 "StackTracerWindows.d"
+#line 533 "StackTracerWindows.d"
 		pSymbol->SizeOfStruct = sizeof(symbolBuffer); 
 		pSymbol->MaxNameLength = 512; 
 
@@ -527,12 +552,12 @@ PMETHOD void pImagehlpStackWalk(object self, LPTSTR szText, PCONTEXT pContext)
 		if ( StackTracer_cv->_SymGetSymFromAddr(GetCurrentProcess(), sf.AddrPC.Offset, 
 			&symDisplacement, pSymbol)) 
 		{ 
-			_stprintf(szText + _tcslen(szText), _T("%hs() "), pSymbol->Name); 
+			report_add(szText, _T("%hs() "), pSymbol->Name); 
 		} 
 
 		if (StackTracer_cv->_SymGetLineFromAddr) 
 		{ 
-#line 525 "StackTracerWindows.d"
+#line 550 "StackTracerWindows.d"
 			dwTempDis = 0; 
 			while ( FALSE == StackTracer_cv->_SymGetLineFromAddr (GetCurrentProcess(), 
 				sf.AddrPC.Offset - dwTempDis, &symDisplacement, &line) ) 
@@ -551,7 +576,7 @@ PMETHOD void pImagehlpStackWalk(object self, LPTSTR szText, PCONTEXT pContext)
 			char ext[_MAX_EXT]; 
 
 			_splitpath(line.FileName, NULL, NULL, fname, ext); 
-			_stprintf(szText + _tcslen(szText), _T("in %hs%hs line %ld\n"), fname, ext, line.LineNumber); 
+			report_add(szText, _T("in %hs%hs line %ld\n"), fname, ext, line.LineNumber); 
 		} 
 		else 
 		{ 
@@ -565,18 +590,18 @@ PMETHOD void pImagehlpStackWalk(object self, LPTSTR szText, PCONTEXT pContext)
 			{ 
 				_splitpath(szModule, NULL, NULL, fname, ext); 
 
-				_stprintf(szText + _tcslen(szText), _T("%04X:%08X %s%s\n"), 
+				report_add(szText, _T("%04X:%08X %s%s\n"), 
 					section, offset, fname, ext ); 
 			} 
 			else 
 			{ 
-				_tcscat(szText, _T(" Unrecognized file format in stackframe.\n")); 
+				report_add(szText, _T(" Unrecognized file format in stackframe.\n")); 
 			} 
 		} 
 	} 
 #endif 
 
-#line 567 "StackTracerWindows.d"
+#line 592 "StackTracerWindows.d"
 	} 
 
 PMETHOD void pGenerateExceptionReport(object self, LPTSTR szText, PEXCEPTION_POINTERS pExceptionInfo)
@@ -588,7 +613,7 @@ PMETHOD void pGenerateExceptionReport(object self, LPTSTR szText, PEXCEPTION_POI
 
 	if (StackTracer_cv->_SymSetOptions == 0) 
 	{ 
-		strcpy(szText, "Unable to load imagehlp.dll\n"); 
+		report_add(szText, _T("Unable to load imagehlp.dll\n")); 
 		return; 
 	} 
 
@@ -608,13 +633,13 @@ PMETHOD void pGenerateExceptionReport(object self, LPTSTR szText, PEXCEPTION_POI
 			0, 
 			NULL 
 			); 
-		_stprintf(szText + _tcslen(szText), "SymInitialize Error: %s\n", (char *)lpMsgBuf); 
+		report_add(szText, _T("SymInitialize Error: %s\n"), (char *)lpMsgBuf); 
 		if (lpMsgBuf) 
 			LocalFree( lpMsgBuf ); 
 		return; 
 	} 
 
-	_stprintf(szText + _tcslen(szText), _T("Exception code: %08X %s\n"), 
+	report_add(szText, _T("Exception code: %08X %s\n"), 
 		pExceptionRecord->ExceptionCode, 
 		pGetExceptionString(self, pExceptionRecord->ExceptionCode) ); 
 
@@ -626,7 +651,7 @@ PMETHOD void pGenerateExceptionReport(object self, LPTSTR szText, PEXCEPTION_POI
 
 	pImagehlpStackWalk(self, szText, pCtx ); 
 	StackTracer_cv->_SymCleanup(GetCurrentProcess()); 
-	_tcscat(szText, _T("\n") ); 
+	report_add(szText, _T("\n") ); 
 } 
 
 PMETHOD LONG pExecutePrevious(object self, PEXCEPTION_POINTERS pExceptionInfo)
@@ -639,7 +664,7 @@ PMETHOD LONG pExecutePrevious(object self, PEXCEPTION_POINTERS pExceptionInfo)
 
 static LONG WINAPI ST_UnhandledExceptionFilter(PEXCEPTION_POINTERS pExceptionInfo ) 
 { 
-	TCHAR szText[64000]; 
+	TCHAR szText[REPORT_SIZE]; 
 	object tracer = gGetTracer(StackTracer); 
 	char szTime[128]; 
 	char szDate[128]; 
@@ -692,14 +717,15 @@ PMETHOD void pGetStackDumpText(object self, LPTSTR szText)
 
 imeth objrtn StackTracer_im_gGetStackDumpText(object self)
 { 
-	TCHAR szText[64000]; 
+	TCHAR szText[REPORT_SIZE]; 
+	szText[0] = '\0'; 
 	pGetStackDumpText(self, szText); 
 	return gNewWithStr(String, szText); 
 } 
 
 imeth void StackTracer_im_gStackDump(object self, char *pszMessage)
 { 
-	TCHAR szText[64000]; 
+	TCHAR szText[REPORT_SIZE]; 
 	char szTime[128]; 
 	char szDate[128]; 
 
@@ -707,8 +733,9 @@ imeth void StackTracer_im_gStackDump(object self, char *pszMessage)
 
 	if (pszMessage) 
 	{ 
-		_tcscat(szText, pszMessage); 
-		_tcscat(szText, "\n\n"); 
+		size_t len = _tcslen(szText); 
+		_snprintf(szText + len, sizeof(szText) - len - 1, "%s\n\n", pszMessage); 
+		szText[sizeof(szText) - 1] = '\0'; 
 	} 
 
 	pGetStackDumpText(self, szText); 
@@ -718,7 +745,7 @@ imeth void StackTracer_im_gStackDump(object self, char *pszMessage)
 } 
 
 
-#line 722 "StackTracerWindows.c"
+#line 749 "StackTracerWindows.c"
 
 objrtn	StackTracer_initialize(void)
 {
@@ -757,6 +784,10 @@ objrtn	StackTracer_initialize(void)
 	StackTracer_cv = GetCVs(StackTracer);
 
 	init_class();
+
+#undef	StackTracer_c
+	PUBLISH_CLASS(StackTracer_c, StackTracer_cp);
+#define	StackTracer_c	StackTracer_cp
 
 	ENABLE_THREADER;
 
