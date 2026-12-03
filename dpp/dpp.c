@@ -5334,13 +5334,13 @@ static	char	*gettoken(object fobj)
 			if (*s)
 				*w++ = *s++;
 		} else if (isdigit(*s)  ||  *s == '.'  &&  isdigit(s[1]))  {
-			while (isdigit(*s)  ||  *s == '.'  ||  *s == 'e'  ||  *s == 'E'
-			       ||  ((*s=='-' ||  *s=='+')  &&
-				    (s[-1] == 'e'  ||  s[-1] == 'E')) )
-				*w++ = *s++;
-			if (*s == 'u'  ||  *s == 'U'  ||  *s == 'l'  ||  *s == 'L')
-				*w++ = *s++;
-			if (*s == 'u'  ||  *s == 'U'  ||  *s == 'l'  ||  *s == 'L')
+			/*  a C preprocessing number, as in InputStream: any suffix,
+			    exponent sign and digit separator belong to it
+			    (0x10, 1ULL, 1.5f, 0x1p-3, 1'000)  */
+			*w++ = *s++;
+			while (isalnum(*s)  ||  *s == '_'  ||  *s == '.'  ||
+			       (*s == '-'  ||  *s == '+')  &&  strchr("eEpP", s[-1])  ||
+			       *s == '\''  &&  isalnum(s[-1])  &&  (isalnum(s[1])  ||  s[1] == '_'))
 				*w++ = *s++;
 		} else
 			*w++ = *s++;
