@@ -91,6 +91,33 @@ imeth	int	gSize()
 	return iNum;
 }
 
+/*  A copy has its own nodes, holding the same keys and values (gCopy) or
+    deep copies of them (gDeepCopy).  The inherited copy would share the
+    node tree, which disposing either tree destroys.  */
+
+private imeth	copy(int deep)
+{
+	object	nobj = gNew(ClassOf(self)), key = NULL, val;
+	ivType	*iv2 = ivPtr(nobj);
+
+	ENTERCRITICALSECTION(iCS);
+	iv2->iCmpFun = iCmpFun;
+	for (val=gFindFirst(self, &key) ; key ; val=gFindNext(self, &key))
+		gAddValue(nobj, deep ? gDeepCopy(key) : key, deep  &&  val ? gDeepCopy(val) : val);
+	LEAVECRITICALSECTION(iCS);
+	return nobj;
+}
+
+imeth	gCopy()
+{
+	return copy(self, 0);
+}
+
+imeth	gDeepCopy()
+{
+	return copy(self, 1);
+}
+
 imeth	gSetTopNode(newNode)
 {
 	iNodes = newNode;

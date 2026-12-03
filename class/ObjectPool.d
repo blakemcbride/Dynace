@@ -98,6 +98,14 @@ imeth	gDispose, gDeepDispose ()
 	return gDispose(super);
 }
 
+/*  A copy would share the dictionary of pooled objects, which disposing
+    either pool disposes.  */
+
+imeth	gCopy, gDeepCopy ()
+{
+	return gShouldNotImplement(self, "gCopy/gDeepCopy");
+}
+
 cmeth	gDisposeGlobalPool()
 {
 	if (cCurrentPool) {

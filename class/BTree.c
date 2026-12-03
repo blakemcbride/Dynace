@@ -111,6 +111,33 @@ imeth int BTree_im_gSize(object self)
 	return iv->iNum; 
 } 
 
+
+
+
+
+PMETHOD objrtn copy(object self, int deep)
+{ BTree_iv_t *iv = GetIVs(BTree, self);
+	object nobj = gNew(ClassOf(self)), key = NULL, val; 
+	ivType *iv2 = ivPtr(nobj); 
+
+	ENTERCRITICALSECTION(iv->iCS); 
+	iv2->iCmpFun = iv->iCmpFun; 
+	for (val=gFindFirst(self, &key) ; key ; val=gFindNext(self, &key)) 
+		gAddValue(nobj, deep ? gDeepCopy(key) : key, deep && val ? gDeepCopy(val) : val); 
+	LEAVECRITICALSECTION(iv->iCS); 
+	return nobj; 
+} 
+
+imeth objrtn BTree_im_gCopy(object self)
+{ 
+	return copy(self, 0); 
+} 
+
+imeth objrtn BTree_im_gDeepCopy(object self)
+{ 
+	return copy(self, 1); 
+} 
+
 imeth objrtn BTree_im_gSetTopNode(object self, object newNode)
 { BTree_iv_t *iv = GetIVs(BTree, self);
 	iv->iNodes = newNode; 
@@ -266,7 +293,7 @@ imeth objrtn BTree_im_gPrint(object self, object stream)
 } 
 
 
-#line 270 "BTree.c"
+#line 297 "BTree.c"
 
 objrtn	BTree_initialize(void)
 {
@@ -307,7 +334,9 @@ objrtn	BTree_initialize(void)
 	iMethodFor(BTree, gFindEQ, BTree_im_gFindEQ);
 	iMethodFor(BTree, gSetTopNode, BTree_im_gSetTopNode);
 	iMethodFor(BTree, gAddValue, BTree_im_gAddValue);
+	iMethodFor(BTree, gCopy, BTree_im_gCopy);
 	iMethodFor(BTree, gDeepDispose, BTree_im_gDeepDispose);
+	iMethodFor(BTree, gDeepCopy, BTree_im_gDeepCopy);
 	iMethodFor(BTree, gFindNext, BTree_im_gFindNext);
 
 #undef	BTree_c

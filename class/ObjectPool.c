@@ -123,6 +123,14 @@ imeth objrtn ObjectPool_im_gDispose(object self)
 	return oSuper(ObjectPool_c, gDispose, self)(self); 
 } 
 
+
+
+
+imeth objrtn ObjectPool_im_gCopy(object self)
+{ 
+	return gShouldNotImplement(self, "gCopy/gDeepCopy"); 
+} 
+
 cmeth objrtn ObjectPool_cm_gDisposeGlobalPool(object self)
 { 
 	if (ObjectPool_cv->cCurrentPool) { 
@@ -184,7 +192,7 @@ cmeth objrtn ObjectPool_cm_gRemoveFromPool(object self, object obj)
 	return gRemoveFromPool(ObjectPool_cv->cCurrentPool, obj); 
 } 
 
-#line 188 "ObjectPool.c"
+#line 196 "ObjectPool.c"
 
 objrtn	ObjectPool_initialize(void)
 {
@@ -217,8 +225,10 @@ objrtn	ObjectPool_initialize(void)
 	iMethodFor(ObjectPool, gRemoveFromPool, ObjectPool_im_gRemoveFromPool);
 	iMethodFor(ObjectPool, gAddToPool, ObjectPool_im_gAddToPool);
 	iMethodFor(ObjectPool, gDispose, ObjectPool_im_gDispose);
+	iMethodFor(ObjectPool, gCopy, ObjectPool_im_gCopy);
 	iMethodFor(ObjectPool, gDeepDispose, ObjectPool_im_gDispose);
 	iMethodFor(ObjectPool, gDisposeObject, ObjectPool_im_gDisposeObject);
+	iMethodFor(ObjectPool, gDeepCopy, ObjectPool_im_gCopy);
 
 	ObjectPool_cv = GetCVs(ObjectPool);
 
