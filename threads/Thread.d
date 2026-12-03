@@ -170,9 +170,22 @@ static	PQ new_pq(void);
 static	void free_pq(PQ t);
 static	void delete_sema_waits(ivType *t);
 static	void _dynace_yield(void);
+static	void	priority_yield(void);
 static  char *strsave(char *);
 static	void	no_ready_threads(void);
 static	PQ	find_pq(int priority);
+
+/*  A higher priority thread became ready: let it run now or, if the caller
+    has inhibited context switches, at the first YIELD after they are
+    enabled again.  */
+
+static	void	priority_yield(void)
+{
+	if (_no_context_switch)
+		_tick_count = 0;
+	else
+		_dynace_yield();
+}
 
 #ifdef	FUNCTIONS
 
@@ -441,7 +454,7 @@ cmeth	gNewThread, <vNew> (object self, char *name, ifun fun, int priority, void 
 		iState = NEW_THREAD;
 		start_thread(iv);
 		if (cCt  &&  cCt->iPriority < priority)
-			_dynace_yield();
+			priority_yield();
 	}  else  {
 		iPrev_state = NEW_THREAD;
 		iState = HOLD_THREAD;
@@ -531,7 +544,7 @@ imeth	gRelease : Release (object self, int yld)
 			del_tnr(iv);
 			start_thread(iv);
 			if (yld  &&  iPriority > cCt->iPriority)
-				_dynace_yield();
+				priority_yield();
 		}
 	}
 	return self;
@@ -741,7 +754,7 @@ imeth	gChangePriority(object self, int p)
 	}
 	if (cCt == iv  &&  p < oldp  &&  cMpq->thread->iPriority > p  ||
 	    cCt != iv  &&  f  &&  p > cCt->iPriority)
-		_dynace_yield();
+		priority_yield();
 	return self;
 }
 
