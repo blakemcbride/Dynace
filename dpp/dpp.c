@@ -5102,7 +5102,9 @@ pp_decl_section(object	tkn,
 		object	ovars)	  /*  other var list which should not have dup */
 {
 	char	buf[1024], var[sizeof buf];	/*  var is a symbol taken from buf  */
-	int	numsym;
+	char	*start, *q;
+	int	numsym, depth;
+	object	names, seq, nm;
 
 	SCPY(buf, p);
 	DISPOSE(tkn);
@@ -5125,26 +5127,55 @@ pp_decl_section(object	tkn,
 		return;
 	}
 	DISPOSE(tkn);
-	numsym = get_var(var, buf);
+
+	/*  One declaration may declare several variables (int iX, *iY[4];):
+	    get the name from each declarator between top-level commas.  The
+	    first one tells whether a type was given.  */
+	names = gNew(LinkObject);
+	numsym = 0;
+	for (start=q=buf, depth=0 ; ; ++q)
+		if (*q == '('  ||  *q == '['  ||  *q == '{')
+			depth++;
+		else if ((*q == ')'  ||  *q == ']'  ||  *q == '}')  &&  depth)
+			depth--;
+		else if (!*q  ||  *q == ','  &&  !depth)  {
+			char	c = *q;
+			int	n;
+
+			*q = '\0';
+			n = get_var(var, start);
+			*q = c;
+			if (start == buf)
+				numsym = n;
+			if (*var)
+				gAddLast(names, gNewWithStr(String, var));
+			if (!c)
+				break;
+			start = q + 1;
+		}
+
 	SCAT(buf, ";");
 	if (numsym == 1  &&  strlen(buf) + 7 >= sizeof buf)
 		too_long(buf);
-	if (numsym == 1) {
+	if (numsym == 1) {	/*  no type: each name is an object  */
 		memmove(buf+7, buf, strlen(buf)+1);
 		memcpy(buf, "object ", 7);
 	}
 /*	add_underscore(buf);		*/
 	gAddLast(idecls, gNewWithStr(String, buf));
-	if (!gAdd(ivars, tkn=gNewWithStr(String, var)))  {
-		vPrintf(stdoutStream, "Class/instance variable name %s is multiply defined.\n", gStringValue(tkn));
-		ErrorCode = 1;
-		DISPOSE(tkn);
-		return;
+	for (seq=gSequence(names) ; nm = gNext(seq) ; )  {
+		if (!gAdd(ivars, tkn=gNewWithStr(String, gStringValue(nm))))  {
+			vPrintf(stdoutStream, "Class/instance variable name %s is multiply defined.\n", gStringValue(tkn));
+			ErrorCode = 1;
+			DISPOSE(tkn);
+			continue;
+		}
+		if (gFind(ovars, tkn))  {
+			vPrintf(stdoutStream, "Class/instance variable name %s is multiply defined.\n", gStringValue(tkn));
+			ErrorCode = 1;
+		}
 	}
-	if (gFind(ovars, tkn))  {
-		vPrintf(stdoutStream, "Class/instance variable name %s is multiply defined.\n", gStringValue(tkn));
-		ErrorCode = 1;
-	}
+	DEEPDISPOSE(names);
 }
 
 static	int	get_var(char *var, char *buf)
