@@ -15,7 +15,10 @@ CFILES = dpp.c
 
 OBJS = $(CFILES:.c=.o) $(CLASSES:.d=.o)
 
-$(TARGET) : generics.1 generics.h generics.o $(OBJS)
+#  dpp is linked with the library, so a change there relinks it.  (The
+#  generics step, which runs after this, adds generics.o to the library,
+#  so after a fresh build the next make relinks dpp once more.)
+$(TARGET) : generics.1 generics.h generics.o $(OBJS) $(LIBDIR)/dynace.a
 	$(CC) $(OPT) -o $(TARGET) $(OBJS) generics.o $(LIBDIR)/dynace.a $(LDFLAGS)
 
 install : $(TARGET)
