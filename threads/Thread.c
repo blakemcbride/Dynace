@@ -926,9 +926,15 @@ cmeth int Thread_cm_gBlockingGetkey(object self)
 	USE(self); 
 	if (Thread_cv->cGkt) 
 		return -1; 
-	if (Thread_cv->cCt && !kbhit()) { 
+	while (Thread_cv->cCt && !kbhit()) { 
 		Thread_cv->cGkt = Thread_cv->cCt; 
 		Hold(Thread_cv->cCt->iObj); 
+
+
+
+		if (Thread_cv->cGkt != Thread_cv->cCt) 
+			break; 
+		Thread_cv->cGkt = NULL; 
 	} 
 	return getch(); 
 } 
@@ -1000,7 +1006,7 @@ int getch(void)
 #else 
 
 
-#line 967 "Thread.d"
+#line 973 "Thread.d"
 #include <sys/select.h> 
 #include <unistd.h> 
 #include <errno.h> 
@@ -1018,7 +1024,7 @@ int kbhit(void)
 	return select(STDIN_FILENO + 1, &fds, NULL, NULL, &tv) > 0; 
 } 
 
-#line 989 "Thread.d"
+#line 995 "Thread.d"
 int getch(void) 
 { 
 	unsigned char c; 
@@ -1031,11 +1037,11 @@ int getch(void)
 #endif 
 
 
-#line 1000 "Thread.d"
+#line 1006 "Thread.d"
 #endif 
 
 
-#line 1002 "Thread.d"
+#line 1008 "Thread.d"
 imeth objrtn Thread_im_gCopy(object self)
 { 
 	return gShouldNotImplement(self, "Copy/DeepCopy"); 
@@ -1053,7 +1059,7 @@ static void init_class(void)
 	gMarkingMethod(CLASS, (ofun) MarkThreadStacks); 
 } 
 
-#line 1057 "Thread.c"
+#line 1063 "Thread.c"
 
 objrtn	Thread_initialize(void)
 {

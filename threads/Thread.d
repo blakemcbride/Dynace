@@ -891,9 +891,15 @@ cmeth	int	gBlockingGetkey(object self)
 	USE(self);
 	if (cGkt)
 		return -1;
-	if (cCt  &&  !kbhit())  {
+	while (cCt  &&  !kbhit())  {
 		cGkt = cCt;
 		Hold(cCt->iObj);
+		/*  The threader releases it (and clears cGkt) when a key is ready
+		    or nothing else can run; after a release by another thread it
+		    waits again.  */
+		if (cGkt != cCt)
+			break;
+		cGkt = NULL;
 	}
 	return getch();
 }
