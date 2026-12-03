@@ -260,8 +260,13 @@ int	main(int argc, char **argv)
 				MacroGuard = 1;
 			else if (streq(p+1, "F"))
 				FastWideCache = 1;
-			else if (p[1] == 'S')
-				Strategy = atoi(p+2);
+			else if (p[1] == 'S')  {
+				if (p[2] < '1'  ||  p[2] > '4'  ||  p[3])  {
+					vPrintf(stdoutStream, "dpp: invalid strategy %s (use -S1 to -S4)\n", p);
+					exit(1);
+				}
+				Strategy = p[2] - '0';
+			}
 			else if (p[1] == 'M')
 				MultipleGenerics = atoi(p+2);
 			else if (streq(p+1, "iv"))
