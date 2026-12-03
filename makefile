@@ -115,11 +115,9 @@ newgens : makegens
 ifeq ($(CC),$(HCC))  # not on cross-compile
 	cd dpp      ;  $(MAKE) -f makefile newgens  ;  $(MAKE) -f makefile generics.c
 endif
-# The following target is used to convert an SVN checkout into a shippable distribution
-# It must only be run immediatly after a co or export
-# It creates a system which can boot without DPP
-bootable:
-	rm -f include/generics.h
-	cp bin/Linux/dpp bin
-	chmod 755 bin/dpp
+# Regenerates generics.h (from scratch) and every generated .c file from the
+# .d files, with the default strategy, so that the tree can be built without
+# a dpp (as the committed files are).  dpp is first built from the files
+# there now.
+bootable: all
 	$(MAKE) -f makefile STRAT=-S2 newgens
