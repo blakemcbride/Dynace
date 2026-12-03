@@ -94,7 +94,7 @@ typedef struct  _XMLNode_iv_t  {
 #line 76 "XMLNode.d"
 typedef struct { 
 	char *buf; 
-	int sz; 
+	size_t sz; 
 } string; 
 
 
@@ -173,8 +173,8 @@ cmeth objrtn XMLNode_cm_gParseString(object self, char *str, long *line, long *c
 	return r; 
 } 
 
-#line 163 "XMLNode.d"
-#define CHECK_SIZE if (p - pstr->buf >= pstr->sz - 3) { char *tp = pstr->buf; pstr->sz *= 2; pstr->buf = (char *) realloc(pstr->buf, pstr->sz); p = pstr->buf + (p-tp); } 
+#line 168 "XMLNode.d"
+#define CHECK_SIZE if ((size_t) (p - pstr->buf) >= pstr->sz - 3) { size_t off = p - pstr->buf; if (pstr->sz > ((size_t) -1) / 2) gError(Dynace, "XMLNode: text too large\n"); pstr->sz *= 2; pstr->buf = Tnrealloc(char, pstr->sz, pstr->buf); p = pstr->buf + off; } 
 
 
 
@@ -193,7 +193,7 @@ PMETHOD objrtn parse(object self, InputStream *is)
 	if (c == EOF) 
 		return NULL; 
 	str.sz = 10000; 
-	str.buf = (char *) malloc(str.sz); 
+	str.buf = Tnalloc(char, str.sz); 
 	if (!(head = n = new_tag(self, is, pstr))) 
 		goto er1; 
 	niv = ivPtr(n); 
@@ -697,7 +697,7 @@ PMETHOD objrtn parse_attributes(object self, int c, InputStream *is, object owne
 	return s; 
 } 
 
-#line 690 "XMLNode.d"
+#line 695 "XMLNode.d"
 static object splice_list(object list, object rest) 
 { 
 	object t = list; 
@@ -921,7 +921,7 @@ imeth objrtn XMLNode_im_gSetNodeValue(object self, char *txt)
 	return self; 
 } 
 
-#line 917 "XMLNode.d"
+#line 922 "XMLNode.d"
 static int char_ref(char *name, char *out) 
 { 
 	unsigned long v = 0; 
@@ -1131,7 +1131,7 @@ PMETHOD objrtn dump_attribute_value(object self, object fp)
 } 
 
 
-#line 1130 "XMLNode.d"
+#line 1135 "XMLNode.d"
 PMETHOD void dump_xml(object self, int lvl, object fp, int next)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	object *stk = NULL; 
@@ -1212,7 +1212,7 @@ static int isAllSpace(char *s)
 #endif 
 
 
-#line 1209 "XMLNode.d"
+#line 1214 "XMLNode.d"
 imeth char * XMLNode_im_gName(object self)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	return iv->iName; 
@@ -1633,7 +1633,7 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 } 
 
 
-#line 1654 "XMLNode.d"
+#line 1659 "XMLNode.d"
 PMETHOD objrtn pXPath(object self, char *path)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	char name[128], *p, sub_attr[128], sub_val[128]; 
@@ -1941,7 +1941,7 @@ main(int argc, char *argv[])
 #else 
 
 
-#line 1959 "XMLNode.d"
+#line 1964 "XMLNode.d"
 	dom = gNewDocument(XMLNode); 
 	gAppendChild(dom, res=gCreateElement(XMLNode, "FatCat")); 
 	gSetAttribute(res, "COLOR", "Red"); 
@@ -1950,7 +1950,7 @@ main(int argc, char *argv[])
 #endif 
 
 
-#line 1965 "XMLNode.d"
+#line 1970 "XMLNode.d"
 	return 0; 
 } 
 

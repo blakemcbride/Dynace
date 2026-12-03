@@ -75,7 +75,7 @@ defclass XMLNode {
 
 typedef	struct {
 	char	*buf;
-	int	sz;
+	size_t	sz;
 }	string;
 
 
@@ -154,12 +154,17 @@ cmeth	gParseString(char *str, long *line, long *col, long *pos)
 	return r;
 }
 
+/*  grow the buffer when fewer than 4 bytes are left; running out of memory
+    is reported as Tnrealloc reports it  */
+
 #define	CHECK_SIZE							\
-	if (p - pstr->buf >= pstr->sz - 3) {			       	\
-		char	*tp = pstr->buf;				\
+	if ((size_t) (p - pstr->buf) >= pstr->sz - 3) {			\
+		size_t	off = p - pstr->buf;				\
+		if (pstr->sz > ((size_t) -1) / 2)			\
+			gError(Dynace, "XMLNode: text too large\n");	\
 		pstr->sz *= 2;						\
-		pstr->buf = (char *) realloc(pstr->buf, pstr->sz);	\
-		p = pstr->buf + (p-tp);					\
+		pstr->buf = Tnrealloc(char, pstr->sz, pstr->buf);	\
+		p = pstr->buf + off;					\
 	}
 
 #define	ADDCHR(c) {	\
@@ -179,7 +184,7 @@ private	cmeth	object	parse(InputStream *is)
 	if (c == EOF)
 		return NULL;
 	str.sz = 10000;
-	str.buf = (char *) malloc(str.sz);
+	str.buf = Tnalloc(char, str.sz);
 	if (!(head = n = new_tag(self, is, pstr)))
 		goto er1;
 	niv = ivPtr(n);
