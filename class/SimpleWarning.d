@@ -31,14 +31,16 @@ defclass SimpleWarning : Warning {
 	iMsg;		// Message string
 };
 
-private	imeth	init(origin, msg)
+private	imeth	init(origin, char *msg)
 {
     iOrigin = origin;
-    iMsg = vNew(String, msg);
+    /*  gNewWithStr: vNew(String, ...) reaches it only in an OVERLOADS
+        build, and otherwise makes an empty String  */
+    iMsg = gNewWithStr(String, msg ? msg : "");
     return self;
 }
 
-cvmeth	vNew(object origin, msg)
+cvmeth	vNew(object origin, char *msg)
 {
 	return init(gNew(super), origin, msg);
 }
@@ -47,6 +49,25 @@ imeth	gDeepDispose, gDispose()
 {
 	gDispose(iMsg);
 	return gDispose(super self);
+}
+
+// The message, which gPrint (and so gDefaultRestart) shows.
+
+imeth	gStringRepValue()
+{
+	return gCopy(iMsg);
+}
+
+imeth	char	*gStringValue()
+{
+	return gStringValue(iMsg);
+}
+
+// The object that raised the warning.
+
+imeth	gGetOrigin()
+{
+	return iOrigin;
 }
 
 // Return the default restart for conditions of this class (either an

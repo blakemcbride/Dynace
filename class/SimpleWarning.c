@@ -56,23 +56,25 @@ typedef struct  _SimpleWarning_iv_t  {
 
 
 #line 34 "SimpleWarning.d"
-PMETHOD objrtn init(object self, object origin, object msg)
+PMETHOD objrtn init(object self, object origin, char *msg)
 { SimpleWarning_iv_t *iv = GetIVs(SimpleWarning, self);
 	iv->iOrigin = origin; 
-	iv->iMsg = vNew(String, msg); 
+
+
+	iv->iMsg = gNewWithStr(String, msg ? msg : ""); 
 	return self; 
 } 
 
 cvmeth objrtn SimpleWarning_cvm_vNew(object self, va_list _rest_)
 { 
 	object origin = va_arg(_rest_, object) ;
-	object msg = va_arg(_rest_, object) ;
+	char *msg = va_arg(_rest_, char *) ;
 
-#line 43 "SimpleWarning.d"
+#line 45 "SimpleWarning.d"
 	return init(oSuper(SimpleWarning_c, gNew, self)(self), origin, msg); 
 } 
 
-#line 76 "SimpleWarning.c"
+#line 78 "SimpleWarning.c"
 
 static	objrtn	SimpleWarning_cfm_vNew(object self, ...)
 {
@@ -86,11 +88,30 @@ static	objrtn	SimpleWarning_cfm_vNew(object self, ...)
 
 
 
-#line 46 "SimpleWarning.d"
+#line 48 "SimpleWarning.d"
 imeth objrtn SimpleWarning_im_gDeepDispose(object self)
 { SimpleWarning_iv_t *iv = GetIVs(SimpleWarning, self);
 	gDispose(iv->iMsg); 
 	return oSuper(SimpleWarning_c, gDispose, self)(self); 
+} 
+
+
+
+imeth objrtn SimpleWarning_im_gStringRepValue(object self)
+{ SimpleWarning_iv_t *iv = GetIVs(SimpleWarning, self);
+	return gCopy(iv->iMsg); 
+} 
+
+imeth char * SimpleWarning_im_gStringValue(object self)
+{ SimpleWarning_iv_t *iv = GetIVs(SimpleWarning, self);
+	return gStringValue(iv->iMsg); 
+} 
+
+
+
+imeth objrtn SimpleWarning_im_gGetOrigin(object self)
+{ SimpleWarning_iv_t *iv = GetIVs(SimpleWarning, self);
+	return iv->iOrigin; 
 } 
 
 
@@ -103,7 +124,7 @@ imeth objrtn SimpleWarning_im_gDefaultRestart(object self)
 } 
 
 
-#line 107 "SimpleWarning.c"
+#line 128 "SimpleWarning.c"
 
 objrtn	SimpleWarning_initialize(void)
 {
@@ -132,9 +153,12 @@ objrtn	SimpleWarning_initialize(void)
 	}
 	SimpleWarning_c = gNewClass(Class, "SimpleWarning", sizeof(SimpleWarning_iv_t), 0, Warning, END);
 	cvMethodFor(SimpleWarning, vNew, SimpleWarning_cvm_vNew, SimpleWarning_cfm_vNew);
+	iMethodFor(SimpleWarning, gGetOrigin, SimpleWarning_im_gGetOrigin);
 	iMethodFor(SimpleWarning, gDispose, SimpleWarning_im_gDeepDispose);
 	iMethodFor(SimpleWarning, gDefaultRestart, SimpleWarning_im_gDefaultRestart);
+	iMethodFor(SimpleWarning, gStringRepValue, SimpleWarning_im_gStringRepValue);
 	iMethodFor(SimpleWarning, gDeepDispose, SimpleWarning_im_gDeepDispose);
+	iMethodFor(SimpleWarning, gStringValue, SimpleWarning_im_gStringValue);
 
 #undef	SimpleWarning_c
 	PUBLISH_CLASS(SimpleWarning_c, SimpleWarning_cp);
