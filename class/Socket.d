@@ -494,8 +494,9 @@ imeth	gDispose, gDeepDispose, gGCDispose ()
 		iFP.SSL_union.ssfd = NULL;
 	}
 
-	//  accepted server sockets (iAddress set) share the listening socket's iCtx
-	if (iCtx  &&  !(iServerSSL  &&  iAddress.sin_family)) {
+	//  accepted server sockets hold their own reference to the listening
+	//  socket's iCtx (see gAccept)
+	if (iCtx) {
 		SSL_CTX_free(iCtx);
 		iCtx = NULL;
 	}
@@ -1301,7 +1302,7 @@ cmeth	gMakeServer(int port, int ssl)
 	iFP.SSL_union.sfd = sd;
 	if (iServerSSL = ssl)
 		if (-1 == init_Server_SSL_CTX(iv)) {
-			iServerSSL = 0;		//  so gDispose frees iCtx
+			iServerSSL = 0;
 			return gDispose(obj);
 		}
 #else
@@ -1401,7 +1402,14 @@ imeth	gAccept()
 #ifdef	MY_SSL
 	{
 		object	obj = newSock(gNew(super CLASS), newsock, flag, iServerSSL, &client_addr);
-		ivPtr(obj)->iCtx = iCtx;	//  shared, owned by the listening socket
+
+		//  shared with the listening socket, which may be disposed first
+		if (ivPtr(obj)->iCtx = iCtx)
+#if	OPENSSL_VERSION_NUMBER >= 0x10100000L
+			SSL_CTX_up_ref(iCtx);
+#else
+			CRYPTO_add(&iCtx->references, 1, CRYPTO_LOCK_SSL_CTX);
+#endif
 		return obj;
 	}
 #else
