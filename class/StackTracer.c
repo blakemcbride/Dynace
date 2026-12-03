@@ -58,10 +58,11 @@ typedef struct  _StackTracer_iv_t  {
 	int iFake;
 	int iShowUsage;
 	int iNskip;
+	int iTracing;
 }	StackTracer_iv_t;
 
 
-#line 65 "StackTracer.c"
+#line 66 "StackTracer.c"
 typedef struct  _StackTracer_cv_t  {
 	object cTracer;
 	char cAppName [ 255 ];
@@ -71,7 +72,7 @@ typedef struct  _StackTracer_cv_t  {
 static	StackTracer_cv_t	*StackTracer_cv;
 
 
-#line 26 "StackTracer.d"
+#line 27 "StackTracer.d"
 #include <stdio.h> 
 #include <sys/wait.h> 
 #ifdef __linux__ 
@@ -79,7 +80,7 @@ static	StackTracer_cv_t	*StackTracer_cv;
 #endif 
 
 
-#line 31 "StackTracer.d"
+#line 32 "StackTracer.d"
 #include <unistd.h> 
 #include <sys/types.h> 
 #include <sys/stat.h> 
@@ -251,7 +252,12 @@ imeth void StackTracer_im_gStackDump(object self, char *pszMessage)
 		snprintf(szText + len, sizeof(szText) - len, "%s\n\n", pszMessage); 
 	} 
 	if (iv->iLogger) { 
-		LOG_INFO(iv->iLogger, szText); 
+		int level = iv->iTracing ? LOG_LEVEL_INFO : LOG_LEVEL_ERROR; 
+
+
+		if (gGetLogLevel(iv->iLogger) < level || gGetLogMode(iv->iLogger) == LOG_MODE_NONE) 
+			return; 
+		gLoggerMessage(iv->iLogger, level, __FILE__, __LINE__, szText); 
 	} else 
 		IGNORE_RETURN write(STDERR_FILENO, szText, strlen(szText)); 
 	print_trace(iv->iLogger); 
@@ -277,7 +283,9 @@ PMETHOD void pTraceCall(object self)
 	if (iv->iShowUsage) { 
 		int nskip = iv->iNskip; 
 		iv->iNskip = 5; 
+		iv->iTracing = 1; 
 		gStackDump(StackTracer_cv->cTracer, "TRACE"); 
+		iv->iTracing = 0; 
 		iv->iNskip = nskip; 
 	} 
 } 
@@ -304,7 +312,7 @@ static void print_trace(object logger)
 #endif 
 
 
-#line 253 "StackTracer.d"
+#line 261 "StackTracer.d"
 	int child_pid = fork(); 
 	if (!child_pid) { 
 		dup2(fh, 1); 
@@ -318,7 +326,7 @@ static void print_trace(object logger)
 		gCloseLogFile(logger, fh); 
 } 
 
-#line 322 "StackTracer.c"
+#line 330 "StackTracer.c"
 
 objrtn	StackTracer_initialize(void)
 {

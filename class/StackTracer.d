@@ -14,6 +14,7 @@ defclass StackTracer
 	int iFake;
 	int iShowUsage;
 	int iNskip;
+	int iTracing;	//  a gTraceCall dump, logged at INFO rather than ERROR
 
 class:
 	object cTracer;
@@ -199,7 +200,12 @@ imeth void gStackDump(char *pszMessage)
 		snprintf(szText + len, sizeof(szText) - len, "%s\n\n", pszMessage);
 	}
 	if (iLogger) {
-		LOG_INFO(iLogger, szText);
+		int	level = iTracing ? LOG_LEVEL_INFO : LOG_LEVEL_ERROR;
+
+		//  the backtrace goes where the message goes, and only if it does
+		if (gGetLogLevel(iLogger) < level  ||  gGetLogMode(iLogger) == LOG_MODE_NONE)
+			return;
+		gLoggerMessage(iLogger, level, __FILE__, __LINE__, szText);
 	} else
 		IGNORE_RETURN write(STDERR_FILENO, szText, strlen(szText));
 	print_trace(iLogger);
@@ -225,7 +231,9 @@ private imeth void pTraceCall()
 	if (iShowUsage) {
 		int nskip = iNskip;
 		iNskip = 5;
+		iTracing = 1;
 		gStackDump(cTracer, "TRACE");
+		iTracing = 0;
 		iNskip = nskip;
 	}
 }
