@@ -4601,7 +4601,8 @@ preprocess(object	classes,
 			gUseStream(sobj, outstream=1);
 			DISPOSE(tkn);
 		} else if (streq(p, "#out2")) {
-			gUseStream(sobj, outstream=2);
+			/*  without -64 there is one stream, so nothing is dropped  */
+			gUseStream(sobj, outstream = *Sfile2 ? 2 : 1);
 			DISPOSE(tkn);
 		} else if (streq(p, "#outboth")) {
 			gUseStream(sobj, outstream=0);
