@@ -109,6 +109,8 @@ int	kbhit(void);
 
 jmp_buf	_t_start;	/*  thread startup location		*/
 
+static	ivType	*Starter;	/*  the thread that called StartThreader  */
+
 
 
 #define STACKINC	100  /*  stack increment size  */
@@ -375,6 +377,8 @@ imeth	object	gDispose, gDeepDispose : Dispose (object self)
 		(*rrm)(Dynace, iKmrp);
 	}
 #endif
+	if (iv == Starter)	/*  the next thread may reuse its storage  */
+		Starter = NULL;
 	gRemoveStr(cThreads, iName);
 	free(iName);
 	gDispose(super);
@@ -446,8 +450,6 @@ cmeth	gNewThread, <vNew> (object self, char *name, ifun fun, int priority, void 
 
 	return obj;
 }
-
-static	ivType	*Starter;	/*  the thread that called StartThreader  */
 
 /*  The frames above cTs_stkpos belong to the thread that started the threader
     but are shared by every thread's stack, so the exception handler search of
