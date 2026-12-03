@@ -323,6 +323,7 @@ cmeth   gNew()
 
 	// Figure out what the report file will be named, and store it away
 	GetModuleFileName( 0, iLogFileName, MAX_PATH );
+	iLogFileName[MAX_PATH - 1] = 0;		//  XP doesn't terminate a truncated name
 	strcpy(cPDBPath, iLogFileName);
 	strcpy(cAppName, iLogFileName);
 	
@@ -336,7 +337,12 @@ cmeth   gNew()
 		pszDot++;   // Advance past the '.'
 		if ( _tcslen(pszDot) >= 3 )
 		{
-			_tcscpy( pszDot, _T("stackdump.txt") );   
+			//  "stackdump.txt" is longer than "exe"; a path with no room
+			//  for it logs to the current directory instead
+			if ((size_t) (pszDot - iLogFileName) + _tcslen(_T("stackdump.txt")) < MAX_PATH)
+				_tcscpy( pszDot, _T("stackdump.txt") );   
+			else
+				_tcscpy( iLogFileName, _T("stackdump.txt") );
 		}
 	}
 

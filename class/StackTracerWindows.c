@@ -345,6 +345,7 @@ cmeth objrtn StackTracer_cm_gNew(object self)
 
 
 	GetModuleFileName( 0, iv->iLogFileName, MAX_PATH ); 
+	iv->iLogFileName[MAX_PATH - 1] = 0; 
 	strcpy(StackTracer_cv->cPDBPath, iv->iLogFileName); 
 	strcpy(StackTracer_cv->cAppName, iv->iLogFileName); 
 
@@ -358,7 +359,12 @@ cmeth objrtn StackTracer_cm_gNew(object self)
 		pszDot++; 
 		if ( _tcslen(pszDot) >= 3 ) 
 		{ 
-			_tcscpy( pszDot, _T("stackdump.txt") ); 
+
+
+			if ((size_t) (pszDot - iv->iLogFileName) + _tcslen(_T("stackdump.txt")) < MAX_PATH) 
+				_tcscpy( pszDot, _T("stackdump.txt") ); 
+			else 
+				_tcscpy( iv->iLogFileName, _T("stackdump.txt") ); 
 		} 
 	} 
 
@@ -543,7 +549,7 @@ PMETHOD void pImagehlpStackWalk(object self, LPTSTR szText, PCONTEXT pContext)
 
 		if ( 0 == sf.AddrFrame.Offset ) 
 			break; 
-#line 533 "StackTracerWindows.d"
+#line 539 "StackTracerWindows.d"
 		pSymbol->SizeOfStruct = sizeof(symbolBuffer); 
 		pSymbol->MaxNameLength = 512; 
 
@@ -557,7 +563,7 @@ PMETHOD void pImagehlpStackWalk(object self, LPTSTR szText, PCONTEXT pContext)
 
 		if (StackTracer_cv->_SymGetLineFromAddr) 
 		{ 
-#line 550 "StackTracerWindows.d"
+#line 556 "StackTracerWindows.d"
 			dwTempDis = 0; 
 			while ( FALSE == StackTracer_cv->_SymGetLineFromAddr (GetCurrentProcess(), 
 				sf.AddrPC.Offset - dwTempDis, &symDisplacement, &line) ) 
@@ -601,7 +607,7 @@ PMETHOD void pImagehlpStackWalk(object self, LPTSTR szText, PCONTEXT pContext)
 	} 
 #endif 
 
-#line 592 "StackTracerWindows.d"
+#line 598 "StackTracerWindows.d"
 	} 
 
 PMETHOD void pGenerateExceptionReport(object self, LPTSTR szText, PEXCEPTION_POINTERS pExceptionInfo)
@@ -745,7 +751,7 @@ imeth void StackTracer_im_gStackDump(object self, char *pszMessage)
 } 
 
 
-#line 749 "StackTracerWindows.c"
+#line 755 "StackTracerWindows.c"
 
 objrtn	StackTracer_initialize(void)
 {
