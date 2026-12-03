@@ -220,10 +220,14 @@ imeth long LowFile_im_gPosition(object self)
 imeth long LowFile_im_gLength(object self)
 { LowFile_iv_t *iv = GetIVs(LowFile, self);
 #ifdef PLAN9 
-		return tell(iv->iHandle); 
+		long sav = tell(iv->iHandle); 
+	long len = lseek(iv->iHandle, 0L, SEEK_END); 
+
+	lseek(iv->iHandle, sav, SEEK_SET); 
+	return len; 
 #else 
 
-#line 182 "LowFile.d"
+#line 186 "LowFile.d"
 		struct stat sb; 
 	int r; 
 
@@ -231,7 +235,7 @@ imeth long LowFile_im_gLength(object self)
 	return r ? -1L : sb.st_size; 
 #endif 
 
-#line 188 "LowFile.d"
+#line 192 "LowFile.d"
 	} 
 
 imeth char * LowFile_im_gName(object self)
@@ -245,13 +249,13 @@ imeth int LowFile_im_gEndOfStream(object self)
 		return eof(iv->iHandle); 
 #else 
 
-#line 200 "LowFile.d"
+#line 204 "LowFile.d"
 		gShouldNotImplement(self, "EndOfStream"); 
 	iv->iHandle = iv->iHandle; 
 	return 0; 
 #endif 
 
-#line 204 "LowFile.d"
+#line 208 "LowFile.d"
 	} 
 
 imeth int LowFile_im_gFileHandle(object self)
@@ -280,7 +284,7 @@ cmeth objrtn LowFile_cm_gMoreHandles(object self)
 #endif 
 
 
-#line 231 "LowFile.d"
+#line 235 "LowFile.d"
 imeth int LowFile_im_gLock(object self, unsigned long start, unsigned long len, int wait)
 { LowFile_iv_t *iv = GetIVs(LowFile, self);
 #ifdef PLAN9 
@@ -288,7 +292,7 @@ imeth int LowFile_im_gLock(object self, unsigned long start, unsigned long len, 
 	return 0; 
 #else 
 
-#line 237 "LowFile.d"
+#line 241 "LowFile.d"
 #if defined(_MSC_VER) 
 		int r; 
 	long pos = _tell(iv->iHandle); 
@@ -303,7 +307,7 @@ imeth int LowFile_im_gLock(object self, unsigned long start, unsigned long len, 
 	return r; 
 #else 
 
-#line 250 "LowFile.d"
+#line 254 "LowFile.d"
 		struct flock fs; 
 
 	fs.l_type = F_WRLCK; 
@@ -313,10 +317,10 @@ imeth int LowFile_im_gLock(object self, unsigned long start, unsigned long len, 
 	return -1 == fcntl(iv->iHandle, wait ? F_SETLKW : F_SETLK, &fs) ? -1 : 0; 
 #endif 
 
-#line 258 "LowFile.d"
+#line 262 "LowFile.d"
 #endif 
 
-#line 259 "LowFile.d"
+#line 263 "LowFile.d"
 	} 
 
 imeth int LowFile_im_gUnLock(object self, unsigned long start, unsigned long len)
@@ -326,7 +330,7 @@ imeth int LowFile_im_gUnLock(object self, unsigned long start, unsigned long len
 	return 0; 
 #else 
 
-#line 267 "LowFile.d"
+#line 271 "LowFile.d"
 #if defined(_MSC_VER) 
 		int r; 
 	long pos = _tell(iv->iHandle); 
@@ -337,7 +341,7 @@ imeth int LowFile_im_gUnLock(object self, unsigned long start, unsigned long len
 	return r; 
 #else 
 
-#line 276 "LowFile.d"
+#line 280 "LowFile.d"
 		struct flock fs; 
 
 	fs.l_type = F_UNLCK; 
@@ -347,14 +351,14 @@ imeth int LowFile_im_gUnLock(object self, unsigned long start, unsigned long len
 	return -1 == fcntl(iv->iHandle, F_SETLK, &fs) ? -1 : 0; 
 #endif 
 
-#line 284 "LowFile.d"
+#line 288 "LowFile.d"
 #endif 
 
-#line 285 "LowFile.d"
+#line 289 "LowFile.d"
 	} 
 
 
-#line 358 "LowFile.c"
+#line 362 "LowFile.c"
 
 objrtn	LowFile_initialize(void)
 {

@@ -177,7 +177,11 @@ imeth	long	gPosition()
 imeth	long	gLength()
 {
 #ifdef	PLAN9
-	return tell(iHandle);
+	long	sav = tell(iHandle);
+	long	len = lseek(iHandle, 0L, SEEK_END);
+
+	lseek(iHandle, sav, SEEK_SET);
+	return len;
 #else
 	struct	stat	sb;
 	int	r;
