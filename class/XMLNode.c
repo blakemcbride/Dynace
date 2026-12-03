@@ -329,12 +329,21 @@ PMETHOD objrtn parse(object self, InputStream *is)
 		} else 
 			ADDCHR(c); 
 	} 
-	while (n) { 
-		if (niv->iType != ELEMENT_NODE || !niv->iClosed) 
-			goto er1; 
-		if (n = niv->iParent) 
-			niv = ivPtr(n); 
+
+
+
+	if (!n || niv->iParent) 
+		goto er1; 
+	for (c=0, t=head ; t ; t=tiv->iNextNode) { 
+		tiv = ivPtr(t); 
+		if (tiv->iType == ELEMENT_NODE) { 
+			if (!tiv->iClosed) 
+				goto er1; 
+			c = 1; 
+		} 
 	} 
+	if (!c) 
+		goto er1; 
 	free(str.buf); 
 	return head; 
 	er1: 
@@ -673,7 +682,7 @@ PMETHOD objrtn parse_attributes(object self, int c, InputStream *is, object owne
 	return s; 
 } 
 
-#line 666 "XMLNode.d"
+#line 675 "XMLNode.d"
 static object splice_list(object list, object rest) 
 { 
 	object t = list; 
@@ -1138,7 +1147,7 @@ static int isAllSpace(char *s)
 #endif 
 
 
-#line 1129 "XMLNode.d"
+#line 1138 "XMLNode.d"
 imeth char * XMLNode_im_gName(object self)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	return iv->iName; 
@@ -1534,7 +1543,7 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 } 
 
 
-#line 1549 "XMLNode.d"
+#line 1558 "XMLNode.d"
 PMETHOD objrtn pXPath(object self, char *path)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	char name[128], *p, sub_attr[128], sub_val[128]; 
@@ -1842,7 +1851,7 @@ main(int argc, char *argv[])
 #else 
 
 
-#line 1854 "XMLNode.d"
+#line 1863 "XMLNode.d"
 	dom = gNewDocument(XMLNode); 
 	gAppendChild(dom, res=gCreateElement(XMLNode, "FatCat")); 
 	gSetAttribute(res, "COLOR", "Red"); 
@@ -1851,14 +1860,14 @@ main(int argc, char *argv[])
 #endif 
 
 
-#line 1860 "XMLNode.d"
+#line 1869 "XMLNode.d"
 	return 0; 
 } 
 
 #endif 
 
 
-#line 1862 "XMLNode.c"
+#line 1871 "XMLNode.c"
 
 objrtn	XMLNode_initialize(void)
 {

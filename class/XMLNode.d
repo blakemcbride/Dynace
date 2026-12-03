@@ -315,12 +315,21 @@ private	cmeth	object	parse(InputStream *is)
 		} else 
 			ADDCHR(c);
 	}
-	while (n)  {
-		if (niv->iType != ELEMENT_NODE  ||  !niv->iClosed)
-			goto er1;
-		if (n = niv->iParent)
-			niv = ivPtr(n);
+	/*  Every element is closed, so the last node is at the top level.  The
+	    top level must hold a closed element; comments, processing
+	    instructions and white space may come before or after it.  */
+	if (!n  ||  niv->iParent)
+		goto er1;
+	for (c=0, t=head ; t ; t=tiv->iNextNode) {
+		tiv = ivPtr(t);
+		if (tiv->iType == ELEMENT_NODE) {
+			if (!tiv->iClosed)
+				goto er1;
+			c = 1;
+		}
 	}
+	if (!c)
+		goto er1;
 	free(str.buf);
 	return head;
 er1:
