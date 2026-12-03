@@ -33,6 +33,22 @@
 #include <stdio.h>
 #include <sys/time.h>
 #include <signal.h>
+#include <time.h>
+#include <string.h>
+
+/*  An interval timer (setitimer) survives execve, while the SIGPROF handler
+    doesn't, so a program run with exec would be killed by the first tick.
+    Where they are available without an extra library, a POSIX CPU-time
+    timer is used instead; it is deleted on exec.  (Before glibc 2.34
+    timer_create is in librt.)  */
+#if	defined(DJGPP)  ||  defined(__APPLE__)  ||  defined(__OpenBSD__)
+#elif	defined(__linux__)  &&  defined(__GLIBC__)
+#if	__GLIBC__ > 2  ||  __GLIBC__ == 2  &&  __GLIBC_MINOR__ >= 34
+#define	POSIX_CPU_TIMER
+#endif
+#elif	defined(__linux__)  ||  defined(__FreeBSD__)  ||  defined(__NetBSD__)  ||  defined(__sun)
+#define	POSIX_CPU_TIMER
+#endif
 
 
 #ifdef TEST
@@ -61,6 +77,25 @@ void _start_timer(void)
 	signal(SIGALRM, catch_timer);
 #else
 	signal(SIGPROF, catch_timer);
+#endif
+#ifdef	POSIX_CPU_TIMER
+	{
+		static	timer_t	tid;
+		struct	sigevent	sev;
+		struct	itimerspec	ts;
+
+		memset(&sev, 0, sizeof sev);
+		sev.sigev_notify = SIGEV_SIGNAL;
+		sev.sigev_signo = SIGPROF;
+		if (!timer_create(CLOCK_PROCESS_CPUTIME_ID, &sev, &tid))  {
+			ts.it_interval.tv_sec = 0;
+			ts.it_interval.tv_nsec = 10000000L; /*  ~ 100/sec  */
+			ts.it_value = ts.it_interval;
+			if (!timer_settime(tid, 0, &ts, NULL))
+				return;
+			timer_delete(tid);
+		}
+	}
 #endif
 	tval.it_interval.tv_sec = 0L;
 	tval.it_interval.tv_usec = 10000L; /*  ~ 100/sec (single clock tick)  */
