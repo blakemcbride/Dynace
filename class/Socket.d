@@ -398,7 +398,7 @@ cmeth gProxyConnect(char *addr, int port, short int flag, char *proxy_addr, int 
 		if (3 != gWrite(obj, "\x05\x01\x00", 3))
 			return errorReturn(obj, 8, "write error 2");
 		if (isip) {
-			unsigned long ad = inet_addr(addr);
+			uint32_t ad = (uint32_t) inet_addr(addr);	//  4 bytes, network order
 			c = '\x01';
 			if (1 != gWrite(obj, (char *)&c, 1))
 				return errorReturn(obj, 8, "write error 3");

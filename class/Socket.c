@@ -455,7 +455,7 @@ cmeth objrtn Socket_cm_gProxyConnect(object self, char *addr, int port, short in
 		if (3 != gWrite(obj, "\x05\x01\x00", 3)) 
 			return errorReturn(obj, 8, "write error 2"); 
 		if (isip) { 
-			unsigned long ad = inet_addr(addr); 
+			uint32_t ad = (uint32_t) inet_addr(addr); 
 			c = '\x01'; 
 			if (1 != gWrite(obj, (char *)&c, 1)) 
 				return errorReturn(obj, 8, "write error 3"); 
