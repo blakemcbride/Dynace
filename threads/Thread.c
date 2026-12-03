@@ -484,6 +484,42 @@ cmeth objrtn Thread_cm_gNewThread(object self, char *name, ifun fun, int priorit
 	return obj; 
 } 
 
+#line 488 "Thread.c"
+
+static	objrtn	_Thread_cvm_gNewThread(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	char *name = va_arg(_rest_, char *);
+	ifun fun = va_arg(_rest_, ifun);
+	int priority = va_arg(_rest_, int);
+	void *arg = va_arg(_rest_, void *);
+	int run = va_arg(_rest_, int);
+	int autoDispose = va_arg(_rest_, int);
+	_ret_ = Thread_cm_gNewThread(self, name, fun, priority, arg, run, autoDispose);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 510 "Thread.c"
+
+cvmeth	objrtn	Thread_cvm_gNewThread(object self, va_list _rest_)
+{
+	char *name = va_arg(_rest_, char *);
+	ifun fun = va_arg(_rest_, ifun);
+	int priority = va_arg(_rest_, int);
+	void *arg = va_arg(_rest_, void *);
+	int run = va_arg(_rest_, int);
+	int autoDispose = va_arg(_rest_, int);
+	return Thread_cm_gNewThread(self, name, fun, priority, arg, run, autoDispose);
+}
+
+
 #line 476 "Thread.d"
 static char *handler_top(void) 
 { 
@@ -1061,7 +1097,7 @@ static void init_class(void)
 	gMarkingMethod(CLASS, (ofun) MarkThreadStacks); 
 } 
 
-#line 1065 "Thread.c"
+#line 1101 "Thread.c"
 
 objrtn	Thread_initialize(void)
 {
@@ -1087,6 +1123,7 @@ objrtn	Thread_initialize(void)
 	cMethodFor(Thread, gFindStr, Thread_cm_gFindStr);
 	cMethodFor(Thread, gBlockingGetkey, Thread_cm_gBlockingGetkey);
 	cMethodFor(Thread, gNew, Thread_cm_gNew);
+	cvMethodFor(Thread, vNew, Thread_cvm_gNewThread, _Thread_cvm_gNewThread);
 	iMethodFor(Thread, gChangePriority, Thread_im_gChangePriority);
 	iMethodFor(Thread, gIntValue, Thread_im_gIntValue);
 	iMethodFor(Thread, gState, Thread_im_gState);

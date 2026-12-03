@@ -123,6 +123,34 @@ PMETHOD objrtn Set_New(object self, int size)
 	return set; 
 } 
 
+#line 127 "Set.c"
+
+static	objrtn	_Set_cvm_Set_cm_gNewWithInt(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	int size = va_arg(_rest_, int);
+	_ret_ = Set_New(self, size);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 144 "Set.c"
+
+cvmeth	objrtn	Set_cvm_Set_cm_gNewWithInt(object self, va_list _rest_)
+{
+	int size = va_arg(_rest_, int);
+	return Set_New(self, size);
+}
+
+
+
+#line 100 "Set.d"
 cmeth objrtn Set_cm_gNew(object self)
 { 
 	return Set_New(self, 51); 
@@ -635,7 +663,7 @@ static void class_init(void)
 	INITIALIZECRITICALSECTION(Set_cv->cCS); 
 } 
 
-#line 639 "Set.c"
+#line 667 "Set.c"
 
 objrtn	Set_initialize(void)
 {
@@ -659,6 +687,7 @@ objrtn	Set_initialize(void)
 	Set_c = gNewClass(Class, "Set", sizeof(Set_iv_t), sizeof(Set_cv_t), END);
 	cMethodFor(Set, gNewWithInt, Set_New);
 	cMethodFor(Set, gNew, Set_cm_gNew);
+	cvMethodFor(Set, vNew, Set_cvm_Set_cm_gNewWithInt, _Set_cvm_Set_cm_gNewWithInt);
 	iMethodFor(Set, gDeepDisposeObj, Set_im_gDeepDisposeObj);
 	iMethodFor(Set, gFindAdd, Set_im_gFindAdd);
 	iMethodFor(Set, gDispose1, Set_im_gDispose1);

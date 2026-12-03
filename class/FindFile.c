@@ -93,6 +93,36 @@ cmeth objrtn FindFile_cm_gNewFindFile(object self, char *name, int attr)
 	return obj; 
 } 
 
+#line 97 "FindFile.c"
+
+static	objrtn	_FindFile_cvm_gNewFindFile(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	char *name = va_arg(_rest_, char *);
+	int attr = va_arg(_rest_, int);
+	_ret_ = FindFile_cm_gNewFindFile(self, name, attr);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 115 "FindFile.c"
+
+cvmeth	objrtn	FindFile_cvm_gNewFindFile(object self, va_list _rest_)
+{
+	char *name = va_arg(_rest_, char *);
+	int attr = va_arg(_rest_, int);
+	return FindFile_cm_gNewFindFile(self, name, attr);
+}
+
+
+
+#line 69 "FindFile.d"
 imeth objrtn FindFile_im_gDispose(object self)
 { FindFile_iv_t *iv = GetIVs(FindFile, self);
 #ifdef _WIN32 
@@ -273,7 +303,7 @@ imeth unsigned FindFile_im_gAttributes(object self)
 } 
 
 
-#line 277 "FindFile.c"
+#line 307 "FindFile.c"
 
 objrtn	FindFile_initialize(void)
 {
@@ -296,6 +326,7 @@ objrtn	FindFile_initialize(void)
 	INHIBIT_THREADER;
 	FindFile_c = gNewClass(Class, "FindFile", sizeof(FindFile_iv_t), 0, END);
 	cMethodFor(FindFile, gNewFindFile, FindFile_cm_gNewFindFile);
+	cvMethodFor(FindFile, vNew, FindFile_cvm_gNewFindFile, _FindFile_cvm_gNewFindFile);
 	iMethodFor(FindFile, gNextFile, FindFile_im_gNextFile);
 	iMethodFor(FindFile, gLength, FindFile_im_gLength);
 	iMethodFor(FindFile, gAttributes, FindFile_im_gAttributes);

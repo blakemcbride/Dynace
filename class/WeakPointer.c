@@ -72,6 +72,34 @@ cmeth objrtn WeakPointer_cm_gNewWithPtr(object self, void *val)
 	return init(oSuper(WeakPointer_c, gNew, self)(self), (object) val); 
 } 
 
+#line 76 "WeakPointer.c"
+
+static	objrtn	_WeakPointer_cvm_gNewWithPtr(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	void *val = va_arg(_rest_, void *);
+	_ret_ = WeakPointer_cm_gNewWithPtr(self, val);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 93 "WeakPointer.c"
+
+cvmeth	objrtn	WeakPointer_cvm_gNewWithPtr(object self, va_list _rest_)
+{
+	void *val = va_arg(_rest_, void *);
+	return WeakPointer_cm_gNewWithPtr(self, val);
+}
+
+
+
+#line 53 "WeakPointer.d"
 cmeth objrtn WeakPointer_cm_gNewWithObj(object self, object val)
 { 
 	return init(oSuper(WeakPointer_c, gNew, self)(self), val); 
@@ -140,7 +168,7 @@ imeth objrtn WeakPointer_im_gStringRepValue(object self)
 } 
 
 
-#line 144 "WeakPointer.c"
+#line 172 "WeakPointer.c"
 
 objrtn	WeakPointer_initialize(void)
 {
@@ -164,6 +192,7 @@ objrtn	WeakPointer_initialize(void)
 	WeakPointer_c = gNewClass(Class, "WeakPointer", sizeof(WeakPointer_iv_t), 0, END);
 	cMethodFor(WeakPointer, gNewWithObj, WeakPointer_cm_gNewWithObj);
 	cMethodFor(WeakPointer, gNewWithPtr, WeakPointer_cm_gNewWithPtr);
+	cvMethodFor(WeakPointer, vNew, WeakPointer_cvm_gNewWithPtr, _WeakPointer_cvm_gNewWithPtr);
 	iMethodFor(WeakPointer, gCompare, WeakPointer_im_gCompare);
 	iMethodFor(WeakPointer, gPointerValue, WeakPointer_im_gPointerValue);
 	iMethodFor(WeakPointer, gValue, WeakPointer_im_gValue);

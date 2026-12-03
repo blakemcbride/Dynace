@@ -67,6 +67,34 @@ cmeth objrtn LookupKey_cm_gNewWithObj(object self, object key)
 	return luk; 
 } 
 
+#line 71 "LookupKey.c"
+
+static	objrtn	_LookupKey_cvm_gNewWithObj(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	object key = va_arg(_rest_, object);
+	_ret_ = LookupKey_cm_gNewWithObj(self, key);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 88 "LookupKey.c"
+
+cvmeth	objrtn	LookupKey_cvm_gNewWithObj(object self, va_list _rest_)
+{
+	object key = va_arg(_rest_, object);
+	return LookupKey_cm_gNewWithObj(self, key);
+}
+
+
+
+#line 48 "LookupKey.d"
 imeth objrtn LookupKey_im_gDeepCopy(object self)
 { LookupKey_iv_t *iv = GetIVs(LookupKey, self);
 	object nobj; 
@@ -123,7 +151,7 @@ imeth int LookupKey_im_gCompare(object self, object arg)
 } 
 
 
-#line 127 "LookupKey.c"
+#line 155 "LookupKey.c"
 
 objrtn	LookupKey_initialize(void)
 {
@@ -152,6 +180,7 @@ objrtn	LookupKey_initialize(void)
 	}
 	LookupKey_c = gNewClass(Class, "LookupKey", sizeof(LookupKey_iv_t), 0, Association, END);
 	cMethodFor(LookupKey, gNewWithObj, LookupKey_cm_gNewWithObj);
+	cvMethodFor(LookupKey, vNew, LookupKey_cvm_gNewWithObj, _LookupKey_cvm_gNewWithObj);
 	iMethodFor(LookupKey, gCompare, LookupKey_im_gCompare);
 	iMethodFor(LookupKey, gChangeKey, LookupKey_im_gChangeKey);
 	iMethodFor(LookupKey, gKey, LookupKey_im_gKey);

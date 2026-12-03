@@ -142,6 +142,38 @@ cmeth objrtn LowFile_cm_gOpenLowFile(object self, char *name, int oflag, int pmo
 	return LowFile_initVars(oSuper(LowFile_c, gNew, self)(self), name, handle); 
 } 
 
+#line 146 "LowFile.c"
+
+static	objrtn	_LowFile_cvm_gOpenLowFile(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	char *name = va_arg(_rest_, char *);
+	int oflag = va_arg(_rest_, int);
+	int pmode = va_arg(_rest_, int);
+	_ret_ = LowFile_cm_gOpenLowFile(self, name, oflag, pmode);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 165 "LowFile.c"
+
+cvmeth	objrtn	LowFile_cvm_gOpenLowFile(object self, va_list _rest_)
+{
+	char *name = va_arg(_rest_, char *);
+	int oflag = va_arg(_rest_, int);
+	int pmode = va_arg(_rest_, int);
+	return LowFile_cm_gOpenLowFile(self, name, oflag, pmode);
+}
+
+
+
+#line 102 "LowFile.d"
 imeth objrtn LowFile_im_gGCDispose(object self)
 { LowFile_iv_t *iv = GetIVs(LowFile, self);
 	close(iv->iHandle); 
@@ -358,7 +390,7 @@ imeth int LowFile_im_gUnLock(object self, unsigned long start, unsigned long len
 	} 
 
 
-#line 362 "LowFile.c"
+#line 394 "LowFile.c"
 
 objrtn	LowFile_initialize(void)
 {
@@ -389,6 +421,7 @@ objrtn	LowFile_initialize(void)
 	cMethodFor(LowFile, gMoreHandles, LowFile_cm_gMoreHandles);
 	cMethodFor(LowFile, gNew, LowFile_cm_gNew);
 	cMethodFor(LowFile, gSetMoreHandles, LowFile_cm_gSetMoreHandles);
+	cvMethodFor(LowFile, vNew, LowFile_cvm_gOpenLowFile, _LowFile_cvm_gOpenLowFile);
 	cMethodFor(LowFile, gOpenLowFile, LowFile_cm_gOpenLowFile);
 	iMethodFor(LowFile, gRetreat, LowFile_im_gRetreat);
 	iMethodFor(LowFile, gPosition, LowFile_im_gPosition);

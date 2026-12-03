@@ -71,6 +71,36 @@ cmeth objrtn IntegerAssociation_cm_gNewWithIntObj(object self, int key, object v
 	return assoc; 
 } 
 
+#line 75 "IntegerAssociation.c"
+
+static	objrtn	_IntegerAssociation_cvm_gNewWithIntObj(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	int key = va_arg(_rest_, int);
+	object value = va_arg(_rest_, object);
+	_ret_ = IntegerAssociation_cm_gNewWithIntObj(self, key, value);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 93 "IntegerAssociation.c"
+
+cvmeth	objrtn	IntegerAssociation_cvm_gNewWithIntObj(object self, va_list _rest_)
+{
+	int key = va_arg(_rest_, int);
+	object value = va_arg(_rest_, object);
+	return IntegerAssociation_cm_gNewWithIntObj(self, key, value);
+}
+
+
+
+#line 52 "IntegerAssociation.d"
 imeth objrtn IntegerAssociation_im_gDeepCopy(object self)
 { IntegerAssociation_iv_t *iv = GetIVs(IntegerAssociation, self);
 	object nobj; 
@@ -146,7 +176,7 @@ imeth int IntegerAssociation_im_gCompare(object self, object arg)
 } 
 
 
-#line 150 "IntegerAssociation.c"
+#line 180 "IntegerAssociation.c"
 
 objrtn	IntegerAssociation_initialize(void)
 {
@@ -175,6 +205,7 @@ objrtn	IntegerAssociation_initialize(void)
 	}
 	IntegerAssociation_c = gNewClass(Class, "IntegerAssociation", sizeof(IntegerAssociation_iv_t), 0, Association, END);
 	cMethodFor(IntegerAssociation, gNewWithIntObj, IntegerAssociation_cm_gNewWithIntObj);
+	cvMethodFor(IntegerAssociation, vNew, IntegerAssociation_cvm_gNewWithIntObj, _IntegerAssociation_cvm_gNewWithIntObj);
 	iMethodFor(IntegerAssociation, gCompare, IntegerAssociation_im_gCompare);
 	iMethodFor(IntegerAssociation, gChangeIntKey, IntegerAssociation_im_gChangeIntKey);
 	iMethodFor(IntegerAssociation, gValue, IntegerAssociation_im_gValue);

@@ -68,6 +68,36 @@ cmeth objrtn ObjectAssociation_cm_gNewWithObjObj(object self, object key, object
 	return assoc; 
 } 
 
+#line 72 "ObjectAssociation.c"
+
+static	objrtn	_ObjectAssociation_cvm_gNewWithObjObj(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	object key = va_arg(_rest_, object);
+	object val = va_arg(_rest_, object);
+	_ret_ = ObjectAssociation_cm_gNewWithObjObj(self, key, val);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 90 "ObjectAssociation.c"
+
+cvmeth	objrtn	ObjectAssociation_cvm_gNewWithObjObj(object self, va_list _rest_)
+{
+	object key = va_arg(_rest_, object);
+	object val = va_arg(_rest_, object);
+	return ObjectAssociation_cm_gNewWithObjObj(self, key, val);
+}
+
+
+
+#line 50 "ObjectAssociation.d"
 imeth objrtn ObjectAssociation_im_gDeepCopy(object self)
 { ObjectAssociation_iv_t *iv = GetIVs(ObjectAssociation, self);
 	object nobj; 
@@ -112,7 +142,7 @@ imeth objrtn ObjectAssociation_im_gStringRepValue(object self)
 } 
 
 
-#line 116 "ObjectAssociation.c"
+#line 146 "ObjectAssociation.c"
 
 objrtn	ObjectAssociation_initialize(void)
 {
@@ -141,6 +171,7 @@ objrtn	ObjectAssociation_initialize(void)
 	}
 	ObjectAssociation_c = gNewClass(Class, "ObjectAssociation", sizeof(ObjectAssociation_iv_t), 0, LookupKey, END);
 	cMethodFor(ObjectAssociation, gNewWithObjObj, ObjectAssociation_cm_gNewWithObjObj);
+	cvMethodFor(ObjectAssociation, vNew, ObjectAssociation_cvm_gNewWithObjObj, _ObjectAssociation_cvm_gNewWithObjObj);
 	iMethodFor(ObjectAssociation, gValue, ObjectAssociation_im_gValue);
 	iMethodFor(ObjectAssociation, gStringRepValue, ObjectAssociation_im_gStringRepValue);
 	iMethodFor(ObjectAssociation, gChangeValue, ObjectAssociation_im_gChangeValue);

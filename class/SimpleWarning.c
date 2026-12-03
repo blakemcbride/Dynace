@@ -59,8 +59,6 @@ typedef struct  _SimpleWarning_iv_t  {
 PMETHOD objrtn init(object self, object origin, char *msg)
 { SimpleWarning_iv_t *iv = GetIVs(SimpleWarning, self);
 	iv->iOrigin = origin; 
-
-
 	iv->iMsg = gNewWithStr(String, msg ? msg : ""); 
 	return self; 
 } 
@@ -70,11 +68,11 @@ cvmeth objrtn SimpleWarning_cvm_vNew(object self, va_list _rest_)
 	object origin = va_arg(_rest_, object) ;
 	char *msg = va_arg(_rest_, char *) ;
 
-#line 45 "SimpleWarning.d"
+#line 43 "SimpleWarning.d"
 	return init(oSuper(SimpleWarning_c, gNew, self)(self), origin, msg); 
 } 
 
-#line 78 "SimpleWarning.c"
+#line 76 "SimpleWarning.c"
 
 static	objrtn	SimpleWarning_cfm_vNew(object self, ...)
 {
@@ -88,7 +86,7 @@ static	objrtn	SimpleWarning_cfm_vNew(object self, ...)
 
 
 
-#line 48 "SimpleWarning.d"
+#line 46 "SimpleWarning.d"
 imeth objrtn SimpleWarning_im_gDeepDispose(object self)
 { SimpleWarning_iv_t *iv = GetIVs(SimpleWarning, self);
 	gDispose(iv->iMsg); 
@@ -124,7 +122,7 @@ imeth objrtn SimpleWarning_im_gDefaultRestart(object self)
 } 
 
 
-#line 128 "SimpleWarning.c"
+#line 126 "SimpleWarning.c"
 
 objrtn	SimpleWarning_initialize(void)
 {

@@ -67,6 +67,34 @@ cmeth objrtn LinkValue_cm_gNewWithObj(object self, object value)
 	return lnk; 
 } 
 
+#line 71 "LinkValue.c"
+
+static	objrtn	_LinkValue_cvm_gNewWithObj(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	object value = va_arg(_rest_, object);
+	_ret_ = LinkValue_cm_gNewWithObj(self, value);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 88 "LinkValue.c"
+
+cvmeth	objrtn	LinkValue_cvm_gNewWithObj(object self, va_list _rest_)
+{
+	object value = va_arg(_rest_, object);
+	return LinkValue_cm_gNewWithObj(self, value);
+}
+
+
+
+#line 50 "LinkValue.d"
 imeth objrtn LinkValue_im_gDeepCopy(object self)
 { LinkValue_iv_t *iv = GetIVs(LinkValue, self);
 	object nobj; 
@@ -113,7 +141,7 @@ imeth objrtn LinkValue_im_gStringRep(object self)
 } 
 
 
-#line 117 "LinkValue.c"
+#line 145 "LinkValue.c"
 
 objrtn	LinkValue_initialize(void)
 {
@@ -142,6 +170,7 @@ objrtn	LinkValue_initialize(void)
 	}
 	LinkValue_c = gNewClass(Class, "LinkValue", sizeof(LinkValue_iv_t), 0, Link, END);
 	cMethodFor(LinkValue, gNewWithObj, LinkValue_cm_gNewWithObj);
+	cvMethodFor(LinkValue, vNew, LinkValue_cvm_gNewWithObj, _LinkValue_cvm_gNewWithObj);
 	iMethodFor(LinkValue, gValue, LinkValue_im_gValue);
 	iMethodFor(LinkValue, gStringRepValue, LinkValue_im_gStringRepValue);
 	iMethodFor(LinkValue, gChangeValue, LinkValue_im_gChangeValue);

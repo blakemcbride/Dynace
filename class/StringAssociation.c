@@ -74,6 +74,36 @@ cmeth objrtn StringAssociation_cm_gNewWithStrObj(object self, char *key, object 
 	return init(oSuper(StringAssociation_c, gNew, self)(self), key, val); 
 } 
 
+#line 78 "StringAssociation.c"
+
+static	objrtn	_StringAssociation_cvm_gNewWithStrObj(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	char *key = va_arg(_rest_, char *);
+	object val = va_arg(_rest_, object);
+	_ret_ = StringAssociation_cm_gNewWithStrObj(self, key, val);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 96 "StringAssociation.c"
+
+cvmeth	objrtn	StringAssociation_cvm_gNewWithStrObj(object self, va_list _rest_)
+{
+	char *key = va_arg(_rest_, char *);
+	object val = va_arg(_rest_, object);
+	return StringAssociation_cm_gNewWithStrObj(self, key, val);
+}
+
+
+
+#line 56 "StringAssociation.d"
 imeth objrtn StringAssociation_im_gDeepCopy(object self)
 { StringAssociation_iv_t *iv = GetIVs(StringAssociation, self);
 	return gNewWithStrObj(CLASS, iv->iKeysp, iv->iValue?gDeepCopy(iv->iValue):NULL); 
@@ -164,7 +194,7 @@ imeth int StringAssociation_im_gCompare(object self, object arg)
 } 
 
 
-#line 168 "StringAssociation.c"
+#line 198 "StringAssociation.c"
 
 objrtn	StringAssociation_initialize(void)
 {
@@ -193,6 +223,7 @@ objrtn	StringAssociation_initialize(void)
 	}
 	StringAssociation_c = gNewClass(Class, "StringAssociation", sizeof(StringAssociation_iv_t), 0, Association, END);
 	cMethodFor(StringAssociation, gNewWithStrObj, StringAssociation_cm_gNewWithStrObj);
+	cvMethodFor(StringAssociation, vNew, StringAssociation_cvm_gNewWithStrObj, _StringAssociation_cvm_gNewWithStrObj);
 	iMethodFor(StringAssociation, gCompare, StringAssociation_im_gCompare);
 	iMethodFor(StringAssociation, gKey, StringAssociation_im_gKey);
 	iMethodFor(StringAssociation, gStringKey, StringAssociation_im_gStringKey);

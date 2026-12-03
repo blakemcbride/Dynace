@@ -73,6 +73,38 @@ cmeth objrtn SetSequence_cm_gNewSetSeq(object self, int size, int nelm, void *ta
 	return seq; 
 } 
 
+#line 77 "SetSequence.c"
+
+static	objrtn	_SetSequence_cvm_gNewSetSeq(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	int size = va_arg(_rest_, int);
+	int nelm = va_arg(_rest_, int);
+	void *tab = va_arg(_rest_, void *);
+	_ret_ = SetSequence_cm_gNewSetSeq(self, size, nelm, tab);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 96 "SetSequence.c"
+
+cvmeth	objrtn	SetSequence_cvm_gNewSetSeq(object self, va_list _rest_)
+{
+	int size = va_arg(_rest_, int);
+	int nelm = va_arg(_rest_, int);
+	void *tab = va_arg(_rest_, void *);
+	return SetSequence_cm_gNewSetSeq(self, size, nelm, tab);
+}
+
+
+
+#line 56 "SetSequence.d"
 imeth objrtn SetSequence_im_gNext(object self)
 { SetSequence_iv_t *iv = GetIVs(SetSequence, self);
 	NODE n; 
@@ -89,7 +121,7 @@ imeth objrtn SetSequence_im_gNext(object self)
 } 
 
 
-#line 93 "SetSequence.c"
+#line 125 "SetSequence.c"
 
 objrtn	SetSequence_initialize(void)
 {
@@ -118,6 +150,7 @@ objrtn	SetSequence_initialize(void)
 	}
 	SetSequence_c = gNewClass(Class, "SetSequence", sizeof(SetSequence_iv_t), 0, Sequence, END);
 	cMethodFor(SetSequence, gNewSetSeq, SetSequence_cm_gNewSetSeq);
+	cvMethodFor(SetSequence, vNew, SetSequence_cvm_gNewSetSeq, _SetSequence_cvm_gNewSetSeq);
 	iMethodFor(SetSequence, gNext, SetSequence_im_gNext);
 
 #undef	SetSequence_c

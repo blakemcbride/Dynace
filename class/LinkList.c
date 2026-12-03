@@ -70,6 +70,26 @@ cmeth objrtn LinkList_cm_gNew(object self)
 	return obj; 
 } 
 
+#line 74 "LinkList.c"
+
+static	objrtn	_LinkList_cvm_gNew(object self, ...)
+{
+	return LinkList_cm_gNew(self);
+}
+
+
+
+#line 83 "LinkList.c"
+
+cvmeth	objrtn	LinkList_cvm_gNew(object self, va_list _rest_)
+{
+	USE(_rest_);
+	return LinkList_cm_gNew(self);
+}
+
+
+
+#line 53 "LinkList.d"
 imeth objrtn LinkList_im_gIncNelm(object self, int inc)
 { LinkList_iv_t *iv = GetIVs(LinkList, self);
 	if (0 > (iv->iNelm += inc)) 
@@ -311,7 +331,7 @@ imeth objrtn LinkList_im_gLeaveCriticalSection(object self)
 } 
 
 
-#line 315 "LinkList.c"
+#line 335 "LinkList.c"
 
 objrtn	LinkList_initialize(void)
 {
@@ -340,6 +360,7 @@ objrtn	LinkList_initialize(void)
 	}
 	LinkList_c = gNewClass(Class, "LinkList", sizeof(LinkList_iv_t), 0, Link, END);
 	cMethodFor(LinkList, gNew, LinkList_cm_gNew);
+	cvMethodFor(LinkList, vNew, LinkList_cvm_gNew, _LinkList_cvm_gNew);
 	iMethodFor(LinkList, gRemoveFirst, LinkList_im_gRemoveFirst);
 	iMethodFor(LinkList, gAddFirst, LinkList_im_gAddFirst);
 	iMethodFor(LinkList, gInsertObjAt, LinkList_im_gInsertObjAt);

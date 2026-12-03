@@ -65,6 +65,34 @@ cmeth objrtn UnsignedShortInteger_cm_gNewWithUnsigned(object self, unsigned val)
 	return(obj); 
 } 
 
+#line 69 "UnsignedShortInteger.c"
+
+static	objrtn	_UnsignedShortInteger_cvm_gNewWithUnsigned(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	unsigned val = va_arg(_rest_, unsigned);
+	_ret_ = UnsignedShortInteger_cm_gNewWithUnsigned(self, val);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 86 "UnsignedShortInteger.c"
+
+cvmeth	objrtn	UnsignedShortInteger_cvm_gNewWithUnsigned(object self, va_list _rest_)
+{
+	unsigned val = va_arg(_rest_, unsigned);
+	return UnsignedShortInteger_cm_gNewWithUnsigned(self, val);
+}
+
+
+
+#line 46 "UnsignedShortInteger.d"
 imeth int UnsignedShortInteger_im_gHash(object self)
 { UnsignedShortInteger_iv_t *iv = GetIVs(UnsignedShortInteger, self);
 	double t; 
@@ -162,7 +190,7 @@ imeth objrtn UnsignedShortInteger_im_gChangeDoubleValue(object self, double val)
 } 
 
 
-#line 166 "UnsignedShortInteger.c"
+#line 194 "UnsignedShortInteger.c"
 
 objrtn	UnsignedShortInteger_initialize(void)
 {
@@ -191,6 +219,7 @@ objrtn	UnsignedShortInteger_initialize(void)
 	}
 	UnsignedShortInteger_c = gNewClass(Class, "UnsignedShortInteger", sizeof(UnsignedShortInteger_iv_t), 0, Number, END);
 	cMethodFor(UnsignedShortInteger, gNewWithUnsigned, UnsignedShortInteger_cm_gNewWithUnsigned);
+	cvMethodFor(UnsignedShortInteger, vNew, UnsignedShortInteger_cvm_gNewWithUnsigned, _UnsignedShortInteger_cvm_gNewWithUnsigned);
 	iMethodFor(UnsignedShortInteger, gUnsignedShortValue, UnsignedShortInteger_im_gUnsignedShortValue);
 	iMethodFor(UnsignedShortInteger, gChangeDoubleValue, UnsignedShortInteger_im_gChangeDoubleValue);
 	iMethodFor(UnsignedShortInteger, gDoubleValue, UnsignedShortInteger_im_gDoubleValue);

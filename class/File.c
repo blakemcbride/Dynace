@@ -166,9 +166,36 @@ cmeth objrtn File_cm_gOpenFile(object self, char *name, char *mode)
 	return File_initVars(oSuper(File_c, gNew, self)(self), name, fp); 
 } 
 
+#line 170 "File.c"
+
+static	objrtn	_File_cvm_gOpenFile(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	char *name = va_arg(_rest_, char *);
+	char *mode = va_arg(_rest_, char *);
+	_ret_ = File_cm_gOpenFile(self, name, mode);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
 
 
 
+#line 188 "File.c"
+
+cvmeth	objrtn	File_cvm_gOpenFile(object self, va_list _rest_)
+{
+	char *name = va_arg(_rest_, char *);
+	char *mode = va_arg(_rest_, char *);
+	return File_cm_gOpenFile(self, name, mode);
+}
+
+
+
+#line 124 "File.d"
 PMETHOD objrtn set_temp(object self)
 { File_iv_t *iv = GetIVs(File, self);
 	char *name = gStringValue(iv->iName); 
@@ -402,7 +429,7 @@ static void class_init(void)
 	File_cv->cProcessID = 0L; 
 } 
 
-#line 406 "File.c"
+#line 433 "File.c"
 
 objrtn	File_initialize(void)
 {
@@ -434,6 +461,7 @@ objrtn	File_initialize(void)
 	cMethodFor(File, gNew, File_cm_gNew);
 	cMethodFor(File, gOpenTempFile, File_cm_gOpenTempFile);
 	cMethodFor(File, gNewWithStream, File_cm_gNewWithStream);
+	cvMethodFor(File, vNew, File_cvm_gOpenFile, _File_cvm_gOpenFile);
 	cMethodFor(File, gOpenFile, File_cm_gOpenFile);
 	cMethodFor(File, gSetTempSubDir, File_cm_gSetTempSubDir);
 	iMethodFor(File, gFlush, File_im_gFlush);

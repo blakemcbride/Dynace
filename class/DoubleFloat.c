@@ -75,6 +75,34 @@ cmeth objrtn DoubleFloat_cm_gNewWithDouble(object self, double val)
 	return(obj); 
 } 
 
+#line 79 "DoubleFloat.c"
+
+static	objrtn	_DoubleFloat_cvm_gNewWithDouble(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	double val = va_arg(_rest_, double);
+	_ret_ = DoubleFloat_cm_gNewWithDouble(self, val);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 96 "DoubleFloat.c"
+
+cvmeth	objrtn	DoubleFloat_cvm_gNewWithDouble(object self, va_list _rest_)
+{
+	double val = va_arg(_rest_, double);
+	return DoubleFloat_cm_gNewWithDouble(self, val);
+}
+
+
+
+#line 54 "DoubleFloat.d"
 imeth objrtn DoubleFloat_im_gStringRepValue(object self)
 { DoubleFloat_iv_t *iv = GetIVs(DoubleFloat, self);
 	return vSprintf(String, "%f", iv->iVal); 
@@ -196,7 +224,7 @@ imeth int DoubleFloat_im_gCompare(object self, object obj)
 } 
 
 
-#line 200 "DoubleFloat.c"
+#line 228 "DoubleFloat.c"
 
 objrtn	DoubleFloat_initialize(void)
 {
@@ -225,6 +253,7 @@ objrtn	DoubleFloat_initialize(void)
 	}
 	DoubleFloat_c = gNewClass(Class, "DoubleFloat", sizeof(DoubleFloat_iv_t), 0, Number, END);
 	cMethodFor(DoubleFloat, gNewWithDouble, DoubleFloat_cm_gNewWithDouble);
+	cvMethodFor(DoubleFloat, vNew, DoubleFloat_cvm_gNewWithDouble, _DoubleFloat_cvm_gNewWithDouble);
 	iMethodFor(DoubleFloat, gTruncate, DoubleFloat_im_gTruncate);
 	iMethodFor(DoubleFloat, gRound, DoubleFloat_im_gRound);
 	iMethodFor(DoubleFloat, gUnsignedShortValue, DoubleFloat_im_gUnsignedShortValue);

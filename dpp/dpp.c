@@ -3377,6 +3377,16 @@ static	void	src_method(object fobj, object methods, int vararg)
 	}
 }
 
+/*  Whether a <generic> alias in a method declaration is used.  Without -X
+    they are ignored, except <vNew>: Behavior gives every class a vNew (as
+    gNew), so an ignored <vNew> would leave vNew(String, "x") quietly
+    making an empty String.  */
+
+static	int	use_overload(const char *gname)
+{
+	return AllowOverloads  ||  streq(gname, "vNew");
+}
+
 static	void	method_syntax(object tkn, object generics, object olgens)
 {
 	if (tkn)  {
@@ -3833,7 +3843,7 @@ pp_method(object  tkn,
 		return;
 	}
 	if (oload)  {
-		if (AllowOverloads  &&  !vararg)
+		if (use_overload(gname)  &&  !vararg)
 			gAddLast(olgens, gNewWithStr(String, gname));
 	}  else  {
 		famf = 1;
@@ -3861,7 +3871,7 @@ pp_method(object  tkn,
 					return;
 				}
 				if (oload)  {
-					if (AllowOverloads  &&  !vararg)
+					if (use_overload(p)  &&  !vararg)
 						gAddLast(olgens, gNewWithStr(String, p));
 				}  else  {
 					famf = 1;

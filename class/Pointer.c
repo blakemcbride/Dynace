@@ -66,6 +66,34 @@ cmeth objrtn Pointer_cm_gNewWithPtr(object self, void *val)
 	return(obj); 
 } 
 
+#line 70 "Pointer.c"
+
+static	objrtn	_Pointer_cvm_gNewWithPtr(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	void *val = va_arg(_rest_, void *);
+	_ret_ = Pointer_cm_gNewWithPtr(self, val);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 87 "Pointer.c"
+
+cvmeth	objrtn	Pointer_cvm_gNewWithPtr(object self, va_list _rest_)
+{
+	void *val = va_arg(_rest_, void *);
+	return Pointer_cm_gNewWithPtr(self, val);
+}
+
+
+
+#line 47 "Pointer.d"
 imeth objrtn Pointer_im_gDeepDispose(object self)
 { Pointer_iv_t *iv = GetIVs(Pointer, self);
 	if (iv->iVal && IsObj(iv->iVal)) 
@@ -115,7 +143,7 @@ imeth objrtn Pointer_im_gStringRepValue(object self)
 } 
 
 
-#line 119 "Pointer.c"
+#line 147 "Pointer.c"
 
 objrtn	Pointer_initialize(void)
 {
@@ -138,6 +166,7 @@ objrtn	Pointer_initialize(void)
 	INHIBIT_THREADER;
 	Pointer_c = gNewClass(Class, "Pointer", sizeof(Pointer_iv_t), 0, END);
 	cMethodFor(Pointer, gNewWithPtr, Pointer_cm_gNewWithPtr);
+	cvMethodFor(Pointer, vNew, Pointer_cvm_gNewWithPtr, _Pointer_cvm_gNewWithPtr);
 	iMethodFor(Pointer, gCompare, Pointer_im_gCompare);
 	iMethodFor(Pointer, gPointerValue, Pointer_im_gPointerValue);
 	iMethodFor(Pointer, gStringRepValue, Pointer_im_gStringRepValue);

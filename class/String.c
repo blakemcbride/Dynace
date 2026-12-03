@@ -181,6 +181,34 @@ PMETHOD objrtn String_New(object self, char *so)
 	return(obj); 
 } 
 
+#line 185 "String.c"
+
+static	objrtn	_String_cvm_String_cm_gNewWithStr(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	char *so = va_arg(_rest_, char *);
+	_ret_ = String_New(self, so);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 202 "String.c"
+
+cvmeth	objrtn	String_cvm_String_cm_gNewWithStr(object self, va_list _rest_)
+{
+	char *so = va_arg(_rest_, char *);
+	return String_New(self, so);
+}
+
+
+
+#line 163 "String.d"
 cmeth objrtn String_cm_gNewWithInt(object self, int len)
 { 
 	object obj = oSuper(String_c, gNew, self)(self); 
@@ -701,7 +729,7 @@ cmeth objrtn String_cm_vSprintf(object self, char *fmt, va_list _rest_)
 	return obj; 
 } 
 
-#line 705 "String.c"
+#line 733 "String.c"
 
 static	objrtn	String_cfm_vSprintf(object self, char *fmt, ...)
 {
@@ -789,7 +817,7 @@ imeth objrtn String_im_vBuild(object self, char *f, va_list _rest_)
 		return self; 
 } 
 
-#line 793 "String.c"
+#line 821 "String.c"
 
 static	objrtn	String_ifm_vBuild(object self, char *f, ...)
 {
@@ -854,7 +882,7 @@ cmeth objrtn String_cm_vBuild(object self, char *f, va_list _rest_)
 	return newObj; 
 } 
 
-#line 858 "String.c"
+#line 886 "String.c"
 
 static	objrtn	String_cfm_vBuild(object self, char *f, ...)
 {
@@ -1356,7 +1384,7 @@ imeth int String_im_gBufferSize(object self)
 } 
 
 
-#line 1360 "String.c"
+#line 1388 "String.c"
 
 objrtn	String_initialize(void)
 {
@@ -1392,6 +1420,7 @@ objrtn	String_initialize(void)
 	cMethodFor(String, gNewWithObj, String_cm_gNewWithObj);
 	cvMethodFor(String, vBuild, String_cm_vBuild, String_cfm_vBuild);
 	cvMethodFor(String, vSprintf, String_cm_vSprintf, String_cfm_vSprintf);
+	cvMethodFor(String, vNew, String_cvm_String_cm_gNewWithStr, _String_cvm_String_cm_gNewWithStr);
 	iMethodFor(String, gCompareNI, String_im_gCompareNI);
 	iMethodFor(String, gAppend, String_im_gAppend);
 	iMethodFor(String, gChangeStrValue, String_im_gChangeStrValue);

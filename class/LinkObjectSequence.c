@@ -67,6 +67,34 @@ cmeth objrtn LinkObjectSequence_cm_gNewWithObj(object self, object link)
 	return los; 
 } 
 
+#line 71 "LinkObjectSequence.c"
+
+static	objrtn	_LinkObjectSequence_cvm_gNewWithObj(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	object link = va_arg(_rest_, object);
+	_ret_ = LinkObjectSequence_cm_gNewWithObj(self, link);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 88 "LinkObjectSequence.c"
+
+cvmeth	objrtn	LinkObjectSequence_cvm_gNewWithObj(object self, va_list _rest_)
+{
+	object link = va_arg(_rest_, object);
+	return LinkObjectSequence_cm_gNewWithObj(self, link);
+}
+
+
+
+#line 49 "LinkObjectSequence.d"
 imeth objrtn LinkObjectSequence_im_gNext(object self)
 { LinkObjectSequence_iv_t *iv = GetIVs(LinkObjectSequence, self);
 	object n; 
@@ -78,7 +106,7 @@ imeth objrtn LinkObjectSequence_im_gNext(object self)
 } 
 
 
-#line 82 "LinkObjectSequence.c"
+#line 110 "LinkObjectSequence.c"
 
 objrtn	LinkObjectSequence_initialize(void)
 {
@@ -107,6 +135,7 @@ objrtn	LinkObjectSequence_initialize(void)
 	}
 	LinkObjectSequence_c = gNewClass(Class, "LinkObjectSequence", sizeof(LinkObjectSequence_iv_t), 0, Sequence, END);
 	cMethodFor(LinkObjectSequence, gNewWithObj, LinkObjectSequence_cm_gNewWithObj);
+	cvMethodFor(LinkObjectSequence, vNew, LinkObjectSequence_cvm_gNewWithObj, _LinkObjectSequence_cvm_gNewWithObj);
 	iMethodFor(LinkObjectSequence, gNext, LinkObjectSequence_im_gNext);
 
 #undef	LinkObjectSequence_c

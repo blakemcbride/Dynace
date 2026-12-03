@@ -65,6 +65,34 @@ cmeth objrtn ShortInteger_cm_gNewWithInt(object self, int val)
 	return(obj); 
 } 
 
+#line 69 "ShortInteger.c"
+
+static	objrtn	_ShortInteger_cvm_gNewWithInt(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	int val = va_arg(_rest_, int);
+	_ret_ = ShortInteger_cm_gNewWithInt(self, val);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 86 "ShortInteger.c"
+
+cvmeth	objrtn	ShortInteger_cvm_gNewWithInt(object self, va_list _rest_)
+{
+	int val = va_arg(_rest_, int);
+	return ShortInteger_cm_gNewWithInt(self, val);
+}
+
+
+
+#line 46 "ShortInteger.d"
 imeth int ShortInteger_im_gHash(object self)
 { ShortInteger_iv_t *iv = GetIVs(ShortInteger, self);
 	double t; 
@@ -162,7 +190,7 @@ imeth objrtn ShortInteger_im_gChangeDoubleValue(object self, double val)
 } 
 
 
-#line 166 "ShortInteger.c"
+#line 194 "ShortInteger.c"
 
 objrtn	ShortInteger_initialize(void)
 {
@@ -191,6 +219,7 @@ objrtn	ShortInteger_initialize(void)
 	}
 	ShortInteger_c = gNewClass(Class, "ShortInteger", sizeof(ShortInteger_iv_t), 0, Number, END);
 	cMethodFor(ShortInteger, gNewWithInt, ShortInteger_cm_gNewWithInt);
+	cvMethodFor(ShortInteger, vNew, ShortInteger_cvm_gNewWithInt, _ShortInteger_cvm_gNewWithInt);
 	iMethodFor(ShortInteger, gUnsignedShortValue, ShortInteger_im_gUnsignedShortValue);
 	iMethodFor(ShortInteger, gChangeDoubleValue, ShortInteger_im_gChangeDoubleValue);
 	iMethodFor(ShortInteger, gDoubleValue, ShortInteger_im_gDoubleValue);

@@ -65,6 +65,34 @@ cmeth objrtn LongInteger_cm_gNewWithLong(object self, long val)
 	return(obj); 
 } 
 
+#line 69 "LongInteger.c"
+
+static	objrtn	_LongInteger_cvm_gNewWithLong(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	long val = va_arg(_rest_, long);
+	_ret_ = LongInteger_cm_gNewWithLong(self, val);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 86 "LongInteger.c"
+
+cvmeth	objrtn	LongInteger_cvm_gNewWithLong(object self, va_list _rest_)
+{
+	long val = va_arg(_rest_, long);
+	return LongInteger_cm_gNewWithLong(self, val);
+}
+
+
+
+#line 47 "LongInteger.d"
 imeth int LongInteger_im_gHash(object self)
 { LongInteger_iv_t *iv = GetIVs(LongInteger, self);
 
@@ -162,7 +190,7 @@ imeth objrtn LongInteger_im_gChangeDoubleValue(object self, double val)
 } 
 
 
-#line 166 "LongInteger.c"
+#line 194 "LongInteger.c"
 
 objrtn	LongInteger_initialize(void)
 {
@@ -191,6 +219,7 @@ objrtn	LongInteger_initialize(void)
 	}
 	LongInteger_c = gNewClass(Class, "LongInteger", sizeof(LongInteger_iv_t), 0, Number, END);
 	cMethodFor(LongInteger, gNewWithLong, LongInteger_cm_gNewWithLong);
+	cvMethodFor(LongInteger, vNew, LongInteger_cvm_gNewWithLong, _LongInteger_cvm_gNewWithLong);
 	iMethodFor(LongInteger, gUnsignedShortValue, LongInteger_im_gUnsignedShortValue);
 	iMethodFor(LongInteger, gChangeDoubleValue, LongInteger_im_gChangeDoubleValue);
 	iMethodFor(LongInteger, gDoubleValue, LongInteger_im_gDoubleValue);

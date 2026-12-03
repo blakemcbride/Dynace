@@ -91,6 +91,38 @@ PMETHOD objrtn Semaphore_New(object self, char *name, int cnt, int mx)
 	return obj; 
 } 
 
+#line 95 "Semaphore.c"
+
+static	objrtn	_Semaphore_cvm_Semaphore_cm_gNewSemaphore(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	char *name = va_arg(_rest_, char *);
+	int cnt = va_arg(_rest_, int);
+	int mx = va_arg(_rest_, int);
+	_ret_ = Semaphore_New(self, name, cnt, mx);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 114 "Semaphore.c"
+
+cvmeth	objrtn	Semaphore_cvm_Semaphore_cm_gNewSemaphore(object self, va_list _rest_)
+{
+	char *name = va_arg(_rest_, char *);
+	int cnt = va_arg(_rest_, int);
+	int mx = va_arg(_rest_, int);
+	return Semaphore_New(self, name, cnt, mx);
+}
+
+
+
+#line 69 "Semaphore.d"
 cmeth objrtn Semaphore_cm_gNew(object self)
 { 
 	return Semaphore_New(self, NULL, 1, 1); 
@@ -243,7 +275,7 @@ imeth objrtn Semaphore_im_gCopy(object self)
 } 
 
 
-#line 247 "Semaphore.c"
+#line 279 "Semaphore.c"
 
 objrtn	Semaphore_initialize(void)
 {
@@ -268,6 +300,7 @@ objrtn	Semaphore_initialize(void)
 	cMethodFor(Semaphore, gNewSemaphore, Semaphore_New);
 	cMethodFor(Semaphore, gFindStr, Semaphore_cm_gFindStr);
 	cMethodFor(Semaphore, gNew, Semaphore_cm_gNew);
+	cvMethodFor(Semaphore, vNew, Semaphore_cvm_Semaphore_cm_gNewSemaphore, _Semaphore_cvm_Semaphore_cm_gNewSemaphore);
 	iMethodFor(Semaphore, gCount, Semaphore_im_gCount);
 	iMethodFor(Semaphore, gRemoveWaits, Semaphore_im_gRemoveWaits);
 	iMethodFor(Semaphore, gRelease, Release);

@@ -100,6 +100,36 @@ PMETHOD objrtn Pipe_New(object self, char *name, int bufsiz)
 	return obj; 
 } 
 
+#line 104 "Pipe.c"
+
+static	objrtn	_Pipe_cvm_Pipe_cm_gNewWithStrInt(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	char *name = va_arg(_rest_, char *);
+	int bufsiz = va_arg(_rest_, int);
+	_ret_ = Pipe_New(self, name, bufsiz);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 122 "Pipe.c"
+
+cvmeth	objrtn	Pipe_cvm_Pipe_cm_gNewWithStrInt(object self, va_list _rest_)
+{
+	char *name = va_arg(_rest_, char *);
+	int bufsiz = va_arg(_rest_, int);
+	return Pipe_New(self, name, bufsiz);
+}
+
+
+
+#line 78 "Pipe.d"
 cmeth objrtn Pipe_cm_gNew(object self)
 { 
 	return Pipe_New(self, NULL, 128); 
@@ -386,7 +416,7 @@ imeth int Pipe_im_gEndOfStream(object self)
 } 
 
 
-#line 390 "Pipe.c"
+#line 420 "Pipe.c"
 
 objrtn	Pipe_initialize(void)
 {
@@ -417,6 +447,7 @@ objrtn	Pipe_initialize(void)
 	cMethodFor(Pipe, gNewWithStrInt, Pipe_New);
 	cMethodFor(Pipe, gFindStr, Pipe_cm_gFindStr);
 	cMethodFor(Pipe, gNew, Pipe_cm_gNew);
+	cvMethodFor(Pipe, vNew, Pipe_cvm_Pipe_cm_gNewWithStrInt, _Pipe_cvm_Pipe_cm_gNewWithStrInt);
 	iMethodFor(Pipe, gPosition, Pipe_im_gPosition);
 	iMethodFor(Pipe, gLength, Pipe_im_gLength);
 	iMethodFor(Pipe, gWrite, Pipe_im_gWrite);

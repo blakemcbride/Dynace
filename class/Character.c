@@ -65,6 +65,34 @@ cmeth objrtn Character_cm_gNewWithChar(object self, int val)
 	return(obj); 
 } 
 
+#line 69 "Character.c"
+
+static	objrtn	_Character_cvm_gNewWithChar(object self, ...)
+{
+	va_list	_rest_;
+	objrtn	_ret_;
+	va_start(_rest_, self);
+	{
+	int val = va_arg(_rest_, int);
+	_ret_ = Character_cm_gNewWithChar(self, val);
+	}
+	va_end(_rest_);
+	return _ret_;
+}
+
+
+
+#line 86 "Character.c"
+
+cvmeth	objrtn	Character_cvm_gNewWithChar(object self, va_list _rest_)
+{
+	int val = va_arg(_rest_, int);
+	return Character_cm_gNewWithChar(self, val);
+}
+
+
+
+#line 46 "Character.d"
 imeth objrtn Character_im_gStringRepValue(object self)
 { Character_iv_t *iv = GetIVs(Character, self);
 	return vSprintf(String, "'%c'", iv->iVal); 
@@ -171,7 +199,7 @@ imeth int Character_im_gCompare(object self, object obj)
 } 
 
 
-#line 175 "Character.c"
+#line 203 "Character.c"
 
 objrtn	Character_initialize(void)
 {
@@ -200,6 +228,7 @@ objrtn	Character_initialize(void)
 	}
 	Character_c = gNewClass(Class, "Character", sizeof(Character_iv_t), 0, Number, END);
 	cMethodFor(Character, gNewWithChar, Character_cm_gNewWithChar);
+	cvMethodFor(Character, vNew, Character_cvm_gNewWithChar, _Character_cvm_gNewWithChar);
 	iMethodFor(Character, gUnsignedShortValue, Character_im_gUnsignedShortValue);
 	iMethodFor(Character, gChangeDoubleValue, Character_im_gChangeDoubleValue);
 	iMethodFor(Character, gDoubleValue, Character_im_gDoubleValue);

@@ -2258,6 +2258,12 @@ operation, @code{dpp} ignores the '<>' syntax and does not perform
 this association.  The @code{-X} option is used to enable @code{dpp}'s
 support for this feature.
 
+The exception is @code{vNew}.  Every class responds to @code{vNew} (the
+Dynace kernel associates it with @code{gNew}), so @code{dpp} always
+performs the association for @code{vNew}.  Otherwise a call such as
+@code{vNew(String, "abc")} would quietly ignore its argument and create
+an empty string.
+
 This facility is used to enable Dynace to support users who like
 maximum compile time argument checking and those who prefer maximum
 flexibility with regard to generic overloading with the same code
@@ -2499,7 +2505,8 @@ As shipped, Dynace includes several generics which are used to provide
 non-compile time argument checking versions of conveniently overloaded
 generic functions, including @code{vNew}, @code{vFind}, @code{vRemove},
 @code{vFormat}, and @code{vAdd}.  The entire system must be compiled with
-the @code{dpp} @code{-X} option in order to enable them, however.
+the @code{dpp} @code{-X} option in order to enable them, however, except
+for @code{vNew}, which is always enabled.
 
 @subsection Runtime Argument Validation
 Whenever a generic function is evoked in Dynace, the system checks the

@@ -34,8 +34,6 @@ defclass SimpleWarning : Warning {
 private	imeth	init(origin, char *msg)
 {
     iOrigin = origin;
-    /*  gNewWithStr: vNew(String, ...) reaches it only in an OVERLOADS
-        build, and otherwise makes an empty String  */
     iMsg = gNewWithStr(String, msg ? msg : "");
     return self;
 }
