@@ -652,6 +652,8 @@ imeth long String_im_gAdvance(object self, long n)
 	int len; 
 
 	UPDATE_LEN; 
+	if (n <= 0) 
+		return 0L; 
 	len = n > (long) iv->iLen ? iv->iLen : (int) n; 
 	memmove(iv->iStr, iv->iStr+len, iv->iLen-len+1); 
 	iv->iLen -= len; 
@@ -699,7 +701,7 @@ cmeth objrtn String_cm_vSprintf(object self, char *fmt, va_list _rest_)
 	return obj; 
 } 
 
-#line 703 "String.c"
+#line 705 "String.c"
 
 static	objrtn	String_cfm_vSprintf(object self, char *fmt, ...)
 {
@@ -713,7 +715,7 @@ static	objrtn	String_cfm_vSprintf(object self, char *fmt, ...)
 
 
 
-#line 681 "String.d"
+#line 683 "String.d"
 imeth objrtn String_im_vBuild(object self, char *f, va_list _rest_)
 { String_iv_t *iv = GetIVs(String, self);
 	object obj; 
@@ -724,7 +726,7 @@ imeth objrtn String_im_vBuild(object self, char *f, va_list _rest_)
 	int oldSize = iv->iSize, oldLen, alias = 0; 
 	va_list _rest2_; 
 	va_copy(_rest2_, _rest_); 
-#line 695 "String.d"
+#line 697 "String.d"
 #define IN_OLD(p) ((p) >= oldStr && (p) < oldStr + oldSize) 
 
 
@@ -760,7 +762,7 @@ imeth objrtn String_im_vBuild(object self, char *f, va_list _rest_)
 		SETSIZE(GROWTH(tlen + 1)); 
 		iv->iStr = (char *) MA_realloc(iv->iStr, iv->iSize); 
 	} 
-#line 746 "String.d"
+#line 748 "String.d"
 #define GET_ARG(o, n) if (save && (o) == self) { str = save; len = oldLen; } else if (save && IN_OLD((char *) (o))) { str = save + ((char *) (o) - oldStr); len = (int) strlen(str); } else { len = get_string((o), &str, fun, (n)); if (save && IN_OLD(str)) str = save + (str - oldStr); } 
 	pbuf = iv->iStr; 
 	if (f) { 
@@ -787,7 +789,7 @@ imeth objrtn String_im_vBuild(object self, char *f, va_list _rest_)
 		return self; 
 } 
 
-#line 791 "String.c"
+#line 793 "String.c"
 
 static	objrtn	String_ifm_vBuild(object self, char *f, ...)
 {
@@ -801,7 +803,7 @@ static	objrtn	String_ifm_vBuild(object self, char *f, ...)
 
 
 
-#line 772 "String.d"
+#line 774 "String.d"
 cmeth objrtn String_cm_vBuild(object self, char *f, va_list _rest_)
 { 
 	object obj; 
@@ -852,7 +854,7 @@ cmeth objrtn String_cm_vBuild(object self, char *f, va_list _rest_)
 	return newObj; 
 } 
 
-#line 856 "String.c"
+#line 858 "String.c"
 
 static	objrtn	String_cfm_vBuild(object self, char *f, ...)
 {
@@ -865,7 +867,7 @@ static	objrtn	String_cfm_vBuild(object self, char *f, ...)
 }
 
 
-#line 822 "String.d"
+#line 824 "String.d"
 static int get_string(object obj, char **str, char *fun, int argn) 
 { 
 	ivType *iv2; 
@@ -1354,7 +1356,7 @@ imeth int String_im_gBufferSize(object self)
 } 
 
 
-#line 1358 "String.c"
+#line 1360 "String.c"
 
 objrtn	String_initialize(void)
 {

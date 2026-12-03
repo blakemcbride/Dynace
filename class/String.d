@@ -631,6 +631,8 @@ imeth	long	gAdvance(long n)
 	int	len;
 
 	UPDATE_LEN;
+	if (n <= 0)	/*  a String can't move back  */
+		return 0L;
 	len = n > (long) iLen ? iLen : (int) n;
 	memmove(iStr, iStr+len, iLen-len+1);
 	iLen -= len;
