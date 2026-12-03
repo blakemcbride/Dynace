@@ -117,6 +117,18 @@
 #line 90 "Socket.d"
 #define BACKLOG 20 
 
+
+#ifdef MY_SSL 
+#define NO_SOCKET(iv) ((iv)->iFP.flag = 0, (iv)->iFP.SSL_union.sfd = INVALID_SOCKET) 
+#else 
+
+
+#line 96 "Socket.d"
+#define NO_SOCKET(iv) ((iv)->iFP = INVALID_SOCKET) 
+#endif 
+
+
+#line 99 "Socket.d"
 #ifdef MY_SSL 
 #include "ssleay.h" 
 
@@ -156,7 +168,7 @@ static int s_server_verify=SSL_VERIFY_NONE;
 #else 
 
 
-#line 129 "Socket.d"
+#line 136 "Socket.d"
 typedef SOCKET G_SOCKET; 
 
 typedef int SSL_CTX; 
@@ -174,7 +186,7 @@ object	Socket_cp;
 #define	Socket_c	Socket_cp
 
 
-#line 178 "Socket.c"
+#line 190 "Socket.c"
 typedef struct  _Socket_iv_t  {
 	G_SOCKET iFP;
 	struct sockaddr_in iAddress;
@@ -187,7 +199,7 @@ typedef struct  _Socket_iv_t  {
 }	Socket_iv_t;
 
 
-#line 191 "Socket.c"
+#line 203 "Socket.c"
 typedef struct  _Socket_cv_t  {
 	int cNumbInstances;
 	int cError;
@@ -197,7 +209,7 @@ typedef struct  _Socket_cv_t  {
 static	Socket_cv_t	*Socket_cv;
 
 
-#line 155 "Socket.d"
+#line 162 "Socket.d"
 #ifdef MY_SSL 
 static int init_Server_SSL_CTX(ivType *iv); 
 static int SSL_Server_Handshake(ivType *iv, SSL* ssl); 
@@ -207,7 +219,7 @@ static int verify_error=X509_V_OK;
 #endif 
 
 
-#line 164 "Socket.d"
+#line 171 "Socket.d"
 #define t_makeword(a, b) ((WORD) (((BYTE) (a)) | ((WORD) ((BYTE) (b))) << 8)) 
 #define MAX_WAIT 120 
 #define SMALLBUFLEN 256 
@@ -238,13 +250,13 @@ static void print_Server_Certificate(SSL* ssl);
 #endif 
 
 
-#line 194 "Socket.d"
+#line 201 "Socket.d"
 cmeth objrtn Socket_cm_gNew(object self)
 { 
 	return gShouldNotImplement(self, "gNew"); 
 } 
 
-#line 206 "Socket.d"
+#line 213 "Socket.d"
 static int initSockets() 
 { 
 #if defined(_MSC_VER) 
@@ -266,12 +278,12 @@ static int initSockets()
 			return 0; 
 		} 
 
-#line 232 "Socket.d"
+#line 239 "Socket.d"
 	} 
 #endif 
 
 
-#line 234 "Socket.d"
+#line 241 "Socket.d"
 	return 1; 
 } 
 
@@ -366,7 +378,7 @@ cmeth objrtn Socket_cm_gProxyConnect(object self, char *addr, int port, short in
 #else 
 
 
-#line 326 "Socket.d"
+#line 333 "Socket.d"
 	{ 
 		ULONG flg = TRUE; 
 		if (ioctlsocket(sockfd, FIONBIO, &flg) == SOCKET_ERROR) { 
@@ -380,9 +392,10 @@ cmeth objrtn Socket_cm_gProxyConnect(object self, char *addr, int port, short in
 #endif 
 
 
-#line 338 "Socket.d"
+#line 345 "Socket.d"
 	obj = oSuper(Socket_c, gNew, self)(self); 
 	iv = ivPtr(obj); 
+	NO_SOCKET(iv); 
 	Socket_cv->cError = 0; 
 
 	if (isproxy) { 
@@ -395,12 +408,12 @@ cmeth objrtn Socket_cm_gProxyConnect(object self, char *addr, int port, short in
 #else 
 
 
-#line 350 "Socket.d"
+#line 358 "Socket.d"
 		iv->iFP = sockfd; 
 #endif 
 
 
-#line 353 "Socket.d"
+#line 361 "Socket.d"
 		if (proxy_user) { 
 #if 1 
 			if (4 != gWrite(obj, "\x05\x02\x00\x02", 4)) 
@@ -412,7 +425,7 @@ cmeth objrtn Socket_cm_gProxyConnect(object self, char *addr, int port, short in
 #else 
 
 
-#line 362 "Socket.d"
+#line 370 "Socket.d"
 			if (5 != gWrite(obj, "\x05\x03\x00\x01\x02", 5)) 
 				return errorReturn(obj, 8, "write error 1"); 
 			if (2 != (r=gRead(obj, (char *)buf, 2))) 
@@ -424,7 +437,7 @@ cmeth objrtn Socket_cm_gProxyConnect(object self, char *addr, int port, short in
 #endif 
 
 
-#line 371 "Socket.d"
+#line 379 "Socket.d"
 			if (buf[1]) { 
 				if (strlen(proxy_user) > 255 || proxy_pw && strlen(proxy_pw) > 255) 
 					return errorReturn(obj, 8, "Proxy username or password too long"); 
@@ -522,18 +535,18 @@ static int sufSSLConnect(ivType *iv, SOCKET sockfd, short int flag)
 #else 
 
 
-#line 466 "Socket.d"
+#line 474 "Socket.d"
 	iv->iFP = sockfd; 
 #endif 
 
 
-#line 468 "Socket.d"
+#line 476 "Socket.d"
 	return 1; 
 } 
 
 imeth objrtn Socket_im_gDispose(object self)
 { Socket_iv_t *iv = GetIVs(Socket, self);
-	SOCKET sockfd=0; 
+	SOCKET sockfd = INVALID_SOCKET; 
 
 
 #ifdef MY_SSL 
@@ -550,16 +563,16 @@ imeth objrtn Socket_im_gDispose(object self)
 		SSL_CTX_free(iv->iCtx); 
 		iv->iCtx = NULL; 
 	} 
-	if (sockfd) 
+	if (sockfd != INVALID_SOCKET) 
 		closesocket(sockfd); 
 #else 
 
-#line 493 "Socket.d"
-		if (iv->iFP) 
+#line 501 "Socket.d"
+		if (iv->iFP != INVALID_SOCKET) 
 		closesocket(iv->iFP); 
 #endif 
 
-#line 496 "Socket.d"
+#line 504 "Socket.d"
 		decrementUsage(); 
 	return oSuper(Socket_c, gDispose, self)(self); 
 } 
@@ -592,12 +605,12 @@ imeth int Socket_im_gTimedReadMS(object self, char *buf, unsigned n, int max_wai
 	} 
 #else 
 
-#line 527 "Socket.d"
+#line 535 "Socket.d"
 		sfd=iv->iFP; 
 #endif 
 
 
-#line 530 "Socket.d"
+#line 538 "Socket.d"
 		while (n) { 
 #ifdef MY_SSL 
 			if (iv->iFP.flag) 
@@ -606,12 +619,12 @@ imeth int Socket_im_gTimedReadMS(object self, char *buf, unsigned n, int max_wai
 			t = recv(sfd, buf, n, 0); 
 #else 
 
-#line 537 "Socket.d"
+#line 545 "Socket.d"
 			t = recv(sfd, buf, n, 0); 
 #endif 
 
 
-#line 540 "Socket.d"
+#line 548 "Socket.d"
 			if (t < 0) 
 			if ((e=what_error()) == WSAEINTR) 
 			t = 0; 
@@ -675,12 +688,12 @@ imeth int Socket_im_gTimedWrite(object self, char *buf, unsigned n, int max_wait
 	} 
 #else 
 
-#line 602 "Socket.d"
+#line 610 "Socket.d"
 		sfd = iv->iFP; 
 #endif 
 
 
-#line 605 "Socket.d"
+#line 613 "Socket.d"
 		while (n) { 
 #ifdef MY_SSL 
 			if (iv->iFP.flag) 
@@ -689,12 +702,12 @@ imeth int Socket_im_gTimedWrite(object self, char *buf, unsigned n, int max_wait
 			t = send(sfd, buf, n, MSG_NOSIGNAL); 
 #else 
 
-#line 612 "Socket.d"
+#line 620 "Socket.d"
 			t = send(sfd, buf, n, MSG_NOSIGNAL); 
 #endif 
 
 
-#line 615 "Socket.d"
+#line 623 "Socket.d"
 			if (t <= 0) 
 			if ((e=what_error()) == WSAEINTR) 
 			t = 0; 
@@ -724,7 +737,7 @@ cmeth char * Socket_cm_gGetErrorStr(object self)
 	return Socket_cv->cErrorStr; 
 } 
 
-#line 649 "Socket.d"
+#line 657 "Socket.d"
 static int is_ip_address(char *s) 
 { 
 	int dots = 0; 
@@ -744,19 +757,19 @@ static int is_ip_address(char *s)
 #else 
 
 
-#line 666 "Socket.d"
+#line 674 "Socket.d"
 #define MODE "b" 
 #endif 
 
 
-#line 669 "Socket.d"
+#line 677 "Socket.d"
 extern unsigned long BufCRC(unsigned long crc, char *buf, int size); 
 extern unsigned long InitCRC(void); 
 
 #define SEND(x) if (sizeof(x) != gWrite(self, (char *) &x, sizeof(x))) goto er1 
 #define RECV(x) if (sizeof(x) != gRead(self, (char *) &x, sizeof(x))) goto er1 
 
-#line 680 "Socket.d"
+#line 688 "Socket.d"
 imeth int Socket_im_gSendStr(object self, char *str)
 { 
 	char buf[80]; 
@@ -768,7 +781,7 @@ imeth int Socket_im_gSendStr(object self, char *str)
 } 
 
 
-#line 696 "Socket.d"
+#line 704 "Socket.d"
 imeth int Socket_im_gSendFile(object self, char *fromFile, char *toFile)
 { 
 	FILE *fp = fopen(fromFile, "r" MODE); 
@@ -832,7 +845,7 @@ imeth int Socket_im_gSendFile(object self, char *fromFile, char *toFile)
 } 
 
 
-#line 763 "Socket.d"
+#line 771 "Socket.d"
 imeth int Socket_im_gGetStr(object self, char *str)
 { 
 	char buf[80]; 
@@ -845,7 +858,7 @@ imeth int Socket_im_gGetStr(object self, char *str)
 } 
 
 
-#line 781 "Socket.d"
+#line 789 "Socket.d"
 imeth int Socket_im_gRecvFile(object self, char *toFile)
 { 
 	FILE *fp; 
@@ -901,7 +914,7 @@ imeth int Socket_im_gRecvFile(object self, char *toFile)
 
 	crc = htonl(crc); 
 	RECV(crc2); 
-#line 840 "Socket.d"
+#line 848 "Socket.d"
 	ok = crc == crc2; 
 	if (fclose(fp)) 
 		ok = 0; 
@@ -911,7 +924,7 @@ imeth int Socket_im_gRecvFile(object self, char *toFile)
 			remove(toFile); 
 #endif 
 
-#line 848 "Socket.d"
+#line 856 "Socket.d"
 			if (rename(tmpFile, toFile)) 
 			ok = 0; 
 	} 
@@ -946,7 +959,7 @@ static object decrementUsage()
 #endif 
 
 
-#line 880 "Socket.d"
+#line 888 "Socket.d"
 	; 
 	return NULL; 
 } 
@@ -959,15 +972,15 @@ static int what_error()
 #else 
 
 
-#line 890 "Socket.d"
+#line 898 "Socket.d"
 	return WSAGetLastError(); 
 #endif 
 
 
-#line 892 "Socket.d"
+#line 900 "Socket.d"
 } 
 
-#line 899 "Socket.d"
+#line 907 "Socket.d"
 static int waitSocket(SOCKET sfd, int forWrite, int sec, long usec) 
 { 
 #if !defined(_MSC_VER) 
@@ -996,7 +1009,7 @@ static int waitSocket(SOCKET sfd, int forWrite, int sec, long usec)
 #else 
 
 
-#line 927 "Socket.d"
+#line 935 "Socket.d"
 	fd_set set; 
 	struct timeval timeout; 
 
@@ -1008,7 +1021,7 @@ static int waitSocket(SOCKET sfd, int forWrite, int sec, long usec)
 #endif 
 
 
-#line 936 "Socket.d"
+#line 944 "Socket.d"
 } 
 
 
@@ -1021,7 +1034,7 @@ static void noSigPipe(SOCKET sockfd)
 #endif 
 
 
-#line 946 "Socket.d"
+#line 954 "Socket.d"
 } 
 
 
@@ -1043,7 +1056,7 @@ static int updateErrorStr(char * strBuf)
 	} 
 } 
 
-#line 973 "Socket.d"
+#line 981 "Socket.d"
 static void sleepInMilliSeconds(unsigned time) 
 { 
 #if !defined(_MSC_VER) 
@@ -1055,12 +1068,12 @@ static void sleepInMilliSeconds(unsigned time)
 #else 
 
 
-#line 982 "Socket.d"
+#line 990 "Socket.d"
 	Sleep(time); 
 #endif 
 
 
-#line 984 "Socket.d"
+#line 992 "Socket.d"
 } 
 
 
@@ -1094,13 +1107,13 @@ imeth char * Socket_im_gGetPeerCertificateIssuerName(object self)
 	} 
 #else 
 
-#line 1016 "Socket.d"
+#line 1024 "Socket.d"
 		strcpy(buf, "MY_SSL not defined"); 
 	retStr = (char *)malloc(strlen(buf)+1); 
 	strcpy(retStr, buf); 
 #endif 
 
-#line 1020 "Socket.d"
+#line 1028 "Socket.d"
 		return retStr; 
 } 
 
@@ -1135,13 +1148,13 @@ imeth char * Socket_im_gGetPeerCertificateSubjectName(object self)
 	} 
 #else 
 
-#line 1053 "Socket.d"
+#line 1061 "Socket.d"
 		strcpy(buf, "MY_SSL not defined"); 
 	retStr = (char *)malloc(strlen(buf)+1); 
 	strcpy(retStr, buf); 
 #endif 
 
-#line 1057 "Socket.d"
+#line 1065 "Socket.d"
 		return retStr; 
 } 
 
@@ -1168,11 +1181,11 @@ imeth int Socket_im_gHowManyBitsOfPeerPublicKey(object self)
 	} 
 #else 
 
-#line 1082 "Socket.d"
+#line 1090 "Socket.d"
 		return -1; 
 #endif 
 
-#line 1084 "Socket.d"
+#line 1092 "Socket.d"
 	} 
 
 
@@ -1205,13 +1218,13 @@ imeth char * Socket_im_gGetCipher(object self)
 	} 
 #else 
 
-#line 1115 "Socket.d"
+#line 1123 "Socket.d"
 		strcpy(buf, "MY_SSL not defined"); 
 	retStr = (char *)malloc(strlen(buf)+1); 
 	strcpy(retStr, buf); 
 #endif 
 
-#line 1119 "Socket.d"
+#line 1127 "Socket.d"
 		return retStr; 
 } 
 
@@ -1320,7 +1333,7 @@ imeth objrtn Socket_im_gGetSessionInfo(object self, char **session1, char **sess
 	} 
 #else 
 
-#line 1226 "Socket.d"
+#line 1234 "Socket.d"
 		strcpy(buf, "MY_SSL not defined"); 
 	*session1 = (char *)malloc(strlen(buf)+1); 
 	strcpy(*session1, buf); 
@@ -1328,11 +1341,11 @@ imeth objrtn Socket_im_gGetSessionInfo(object self, char **session1, char **sess
 	*session3 = NULL; 
 #endif 
 
-#line 1232 "Socket.d"
+#line 1240 "Socket.d"
 		return self; 
 } 
 
-#line 1239 "Socket.d"
+#line 1247 "Socket.d"
 static SOCKET makeServer(int port) 
 { 
 	struct sockaddr_in serv_addr; 
@@ -1354,7 +1367,7 @@ static SOCKET makeServer(int port)
 #endif 
 
 
-#line 1258 "Socket.d"
+#line 1266 "Socket.d"
 	memset(&serv_addr, 0, sizeof(serv_addr)); 
 	serv_addr.sin_family = AF_INET; 
 	serv_addr.sin_port = htons((unsigned short) port); 
@@ -1370,13 +1383,14 @@ static SOCKET makeServer(int port)
 	return listen_sd; 
 } 
 
-#line 1277 "Socket.d"
+#line 1285 "Socket.d"
 cmeth objrtn Socket_cm_gMakeServer(object self, int port, int ssl)
 { 
 	object obj = oSuper(Socket_c, gNew, self)(self); 
 	ivType *iv = ivPtr(obj); 
 	SOCKET sd = makeServer(port); 
 
+	NO_SOCKET(iv); 
 
 	if (sd == INVALID_SOCKET) 
 		return gDispose(obj); 
@@ -1391,12 +1405,12 @@ cmeth objrtn Socket_cm_gMakeServer(object self, int port, int ssl)
 #else 
 
 
-#line 1295 "Socket.d"
+#line 1304 "Socket.d"
 	iv->iFP = sd; 
 #endif 
 
 
-#line 1297 "Socket.d"
+#line 1306 "Socket.d"
 	return obj; 
 } 
 
@@ -1409,11 +1423,11 @@ PMETHOD objrtn newSock(object self, SOCKET newsock, int flag, int ssl, struct so
 	iv->iServerSSL = ssl; 
 #else 
 
-#line 1308 "Socket.d"
+#line 1317 "Socket.d"
 		iv->iFP = newsock; 
 #endif 
 
-#line 1310 "Socket.d"
+#line 1319 "Socket.d"
 		iv->iAddress = *addr; 
 	++Socket_cv->cNumbInstances; 
 	return self; 
@@ -1431,7 +1445,7 @@ imeth char * Socket_im_gIPAddressStr(object self, char *buf)
 	strcpy(buf, addr); 
 #else 
 
-#line 1326 "Socket.d"
+#line 1335 "Socket.d"
 		sprintf(buf, "%d.%d.%d.%d", 
 		(int) iv->iAddress.sin_addr.S_un.S_un_b.s_b1, 
 		(int) iv->iAddress.sin_addr.S_un.S_un_b.s_b2, 
@@ -1439,7 +1453,7 @@ imeth char * Socket_im_gIPAddressStr(object self, char *buf)
 		(int) iv->iAddress.sin_addr.S_un.S_un_b.s_b4); 
 #endif 
 
-#line 1332 "Socket.d"
+#line 1341 "Socket.d"
 		return buf; 
 } 
 
@@ -1457,20 +1471,20 @@ imeth objrtn Socket_im_gAccept(object self)
 	int flag = iv->iFP.flag; 
 #else 
 
-#line 1348 "Socket.d"
+#line 1357 "Socket.d"
 		SOCKET sockfd = iv->iFP; 
 	int flag = 0; 
 #endif 
 
 
-#line 1352 "Socket.d"
+#line 1361 "Socket.d"
 		newsock = accept(sockfd, (struct sockaddr *)&client_addr, (unsigned int *)&sin_size); 
 	if (newsock == INVALID_SOCKET) { 
 #if defined(_MSC_VER) 
 			int e = WSAGetLastError(); 
 #endif 
 
-#line 1357 "Socket.d"
+#line 1366 "Socket.d"
 			return NULL; 
 	} 
 	noSigPipe(newsock); 
@@ -1492,7 +1506,7 @@ imeth objrtn Socket_im_gAccept(object self)
 	} 
 #else 
 
-#line 1377 "Socket.d"
+#line 1386 "Socket.d"
 	{ 
 		ULONG flg = TRUE; 
 		if (ioctlsocket(newsock, FIONBIO, &flg) == SOCKET_ERROR) { 
@@ -1505,7 +1519,7 @@ imeth objrtn Socket_im_gAccept(object self)
 
 
 
-#line 1388 "Socket.d"
+#line 1397 "Socket.d"
 #ifdef MY_SSL 
 	{ 
 		object obj = newSock(oSuper(Socket_c, gNew, CLASS)(CLASS), newsock, flag, iv->iServerSSL, &client_addr); 
@@ -1514,11 +1528,11 @@ imeth objrtn Socket_im_gAccept(object self)
 	} 
 #else 
 
-#line 1395 "Socket.d"
+#line 1404 "Socket.d"
 		return newSock(oSuper(Socket_c, gNew, CLASS)(CLASS), newsock, flag, iv->iServerSSL, &client_addr); 
 #endif 
 
-#line 1397 "Socket.d"
+#line 1406 "Socket.d"
 	} 
 
 imeth objrtn Socket_im_gServerSocketConnect(object self)
@@ -1538,7 +1552,7 @@ imeth objrtn Socket_im_gServerSocketConnect(object self)
 	} 
 #endif 
 
-#line 1415 "Socket.d"
+#line 1424 "Socket.d"
 		return self; 
 } 
 
@@ -1649,7 +1663,7 @@ static int verify_Server(ivType* iv, SSL* ssl)
 	return 0; 
 } 
 
-#line 1592 "Socket.d"
+#line 1601 "Socket.d"
 static void print_stats(SSL_CTX* ssl_ctx) 
 { 
 	printf("%4ld items in the session cache\n", SSL_CTX_sess_number(ssl_ctx)); 
@@ -1761,7 +1775,7 @@ static int SSL_Client_Handshake(ivType* iv, SSL* ssl)
 	return 1; 
 } 
 
-#line 1710 "Socket.d"
+#line 1719 "Socket.d"
 static void print_Server_Certificate(SSL* ssl) 
 { 
 	char buf[BUFLEN]; 
@@ -1836,7 +1850,7 @@ static int init_Server_SSL_CTX(ivType *iv)
 		} 
 	} 
 
-#line 1789 "Socket.d"
+#line 1798 "Socket.d"
 	if(iv->iServerAuthClient) { 
 		SSL_CTX_set_verify(iv->iCtx,s_server_verify,verify_callback); 
 		SSL_CTX_set_client_CA_list(iv->iCtx, SSL_load_client_CA_file(CAfile)); 
@@ -1849,7 +1863,7 @@ static int SSL_Server_Handshake(ivType *iv, SSL* ssl)
 { 
 	unsigned int tmp; 
 
-#line 1806 "Socket.d"
+#line 1815 "Socket.d"
 	tmp=0; 
 
 	while(SSL_in_init(ssl)) 
@@ -1884,7 +1898,7 @@ static int SSL_Server_Handshake(ivType *iv, SSL* ssl)
 	return 0; 
 } 
 
-#line 1846 "Socket.d"
+#line 1855 "Socket.d"
 #if 0 
 static void print_Client_Certificate(SSL* ssl) 
 { 
@@ -1915,7 +1929,7 @@ static void print_Client_Certificate(SSL* ssl)
 #endif 
 
 
-#line 1875 "Socket.d"
+#line 1884 "Socket.d"
 static int verify_callback(int ok, X509_STORE_CTX *ctx) 
 { 
 	char buf[256]; 
@@ -1969,7 +1983,7 @@ static int verify_callback(int ok, X509_STORE_CTX *ctx)
 #endif 
 
 
-#line 1973 "Socket.c"
+#line 1987 "Socket.c"
 
 objrtn	Socket_initialize(void)
 {

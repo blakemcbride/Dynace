@@ -89,6 +89,13 @@
 
 #define BACKLOG 20            // how many pending connections queue will hold 
 
+//  a new Socket holds no descriptor until one is assigned (0 is a valid one)
+#ifdef	MY_SSL
+#define	NO_SOCKET(iv)	((iv)->iFP.flag = 0, (iv)->iFP.SSL_union.sfd = INVALID_SOCKET)
+#else
+#define	NO_SOCKET(iv)	((iv)->iFP = INVALID_SOCKET)
+#endif
+
 #ifdef MY_SSL
 #include "ssleay.h"
 
@@ -337,6 +344,7 @@ cmeth gProxyConnect(char *addr, int port, short int flag, char *proxy_addr, int 
 
 	obj = gNew(super);
 	iv = ivPtr(obj);
+	NO_SOCKET(iv);
 	cError = 0;
 
 	if (isproxy) {
@@ -470,7 +478,7 @@ static int sufSSLConnect(ivType *iv, SOCKET sockfd, short int flag)
 
 imeth	gDispose, gDeepDispose, gGCDispose ()
 {
-	SOCKET sockfd=0;
+	SOCKET sockfd = INVALID_SOCKET;
 
 	// clean up
 #ifdef MY_SSL
@@ -487,10 +495,10 @@ imeth	gDispose, gDeepDispose, gGCDispose ()
 		SSL_CTX_free(iCtx);
 		iCtx = NULL;
 	}
-	if (sockfd)
+	if (sockfd != INVALID_SOCKET)
 		closesocket(sockfd);
 #else
-	if (iFP)
+	if (iFP != INVALID_SOCKET)
 		closesocket(iFP);
 #endif
 	decrementUsage();
@@ -1280,6 +1288,7 @@ cmeth	gMakeServer(int port, int ssl)
 	ivType	*iv = ivPtr(obj);
 	SOCKET	sd = makeServer(port);
 
+	NO_SOCKET(iv);
 	//  on failure gDispose balances the usage count makeServer took
 	if (sd == INVALID_SOCKET)
 		return gDispose(obj);
