@@ -168,7 +168,8 @@ static	void src_method(object fobj,object methods,int vararg);
 static	void pp_method(object tkn, object fobj,object methods,object sgenerics, object sobj,char *mtype, int mclass, int vararg, object ivars, object cvars, object className);
 static	void pp_local_method(object  tkn, object fobj, object sobj, char *mtype, int mclass, object  ivars, object  cvars);
 static	void src_generic(object fobj,object sgenerics);
-static	void src_generic2(object fobj,object sgenerics);
+static	void src_generic2(object fobj,object sgenerics,object vmethods);
+static	void rest_to_ellipsis(object methods,object vmethods);
 static	void addto_generics(object smethods,object sgenerics,object generics,object exceptions);
 static	void preprocess(object classes,object generics,char *file,object exceptions, int mkc);
 static	int valid_symbol(char *tkn);
@@ -3032,6 +3033,8 @@ read_src(object classes,
 	object	isgenerics;	/*  instance generic + method		*/
 	object	csmethods;	/*  class method + method prototype  	*/
 	object	csgenerics;	/*  class generic + method		*/
+	object	isvmethods;	/*  instance methods given a fixed-arg function  */
+	object	csvmethods;	/*  class methods given a fixed-arg function	*/
 	char	initmeth[NAMESZ];	/*  init method name			*/
 	
 	if (NULL == (fobj = open_file(file, RMODE, 0)))
@@ -3046,6 +3049,8 @@ read_src(object classes,
 	ismethods  = gNewWithInt(StringDictionary, 301);
 	csgenerics = gNewWithInt(StringDictionary, 301);
 	csmethods  = gNewWithInt(StringDictionary, 301);
+	isvmethods = gNewWithInt(StringDictionary, 101);
+	csvmethods = gNewWithInt(StringDictionary, 101);
 	while (tkn=gettoken(fobj))  {
 		if (*tkn == '#')
 			src_class(fobj, classes, initmeth, sizeof initmeth);
@@ -3061,20 +3066,28 @@ read_src(object classes,
 			src_generic(fobj, isgenerics);
 		else if (streq(tkn, "cMethod"))
 			src_generic(fobj, csgenerics);
-		else if (streq(tkn, "iMethodFor")  ||  streq(tkn, "ivMethodFor"))
-			src_generic2(fobj, isgenerics);	/*  the v forms add a fixed-arg function  */
-		else if (streq(tkn, "cMethodFor")  ||  streq(tkn, "cvMethodFor"))
-			src_generic2(fobj, csgenerics);
+		else if (streq(tkn, "iMethodFor"))
+			src_generic2(fobj, isgenerics, NULL);
+		else if (streq(tkn, "ivMethodFor"))	/*  adds a fixed-arg function  */
+			src_generic2(fobj, isgenerics, isvmethods);
+		else if (streq(tkn, "cMethodFor"))
+			src_generic2(fobj, csgenerics, NULL);
+		else if (streq(tkn, "cvMethodFor"))
+			src_generic2(fobj, csgenerics, csvmethods);
 		else if (*initmeth  &&  streq(tkn, initmeth))
 			SeeCode = 1;
 	}
 	gDispose(fobj);
+	rest_to_ellipsis(ismethods, isvmethods);
+	rest_to_ellipsis(csmethods, csvmethods);
 	addto_generics(ismethods, isgenerics, generics, exceptions);
 	addto_generics(csmethods, csgenerics, generics, exceptions);
 	DEEPDISPOSE(ismethods);
 	DEEPDISPOSE(isgenerics);
 	DEEPDISPOSE(csmethods);
 	DEEPDISPOSE(csgenerics);
+	DEEPDISPOSE(isvmethods);
+	DEEPDISPOSE(csvmethods);
 }
 
 static	void	src_class(object fobj, object classes, char *initmeth, size_t initsz)
@@ -3285,16 +3298,26 @@ pp_make_arg_list(object	fobj,
 	return args;
 }
 
-/*  In a .c file dpp generated under strategies 2-4, a method's trailing
-    ... has become va_list _rest_.  Turn it back so the generic gets the
-    method's real signature.  */
+/*  In a .c file dpp generated under strategies 2-4, a vararg method's
+    trailing ... has become va_list _rest_, and the method is registered
+    with the 4-argument ivMethodFor or cvMethodFor.  Turn it back so the
+    generic gets the method's real signature.  A method registered with
+    iMethodFor or cMethodFor whose last parameter is va_list _rest_ really
+    takes a va_list.  */
 
-static	void	rest_to_ellipsis(object args)
+static	void	rest_to_ellipsis(object methods, object vmethods)
 {
-	object	last = gSize(args) ? gLast(args) : NULL;
+	object	seq, obj, proto, args;
 
-	if (last  &&  streq(gStringValue(last), "va_list _rest_"))
-		gChangeStrValue(last, "...");
+	for (seq = gSequence(vmethods) ; obj = gNext(seq) ; )  {
+		proto = gFindValueStr(methods, gStringKey(obj));
+		if (!proto  ||  !(args = gArgs(proto))  ||  !gSize(args)  ||
+		    strne(gStringValue(gLast(args)), "va_list _rest_"))
+			continue;
+		args = gDeepCopy(args);
+		gChangeStrValue(gLast(args), "...");
+		gSetArgs(proto, args);
+	}
 }
 
 static	void	src_method(object fobj, object methods, int vararg)
@@ -3309,7 +3332,6 @@ static	void	src_method(object fobj, object methods, int vararg)
 			if (!gFindStr(methods, mname))  {
 				prototype = gNewWithStrStr(Prototype, mname, type);
 				args = make_arg_list(fobj, &old, &va);
-				rest_to_ellipsis(args);
 				if (!old)
 					gSetArgs(prototype, args);
 				else
@@ -4292,7 +4314,7 @@ static	void	src_generic(object fobj, object sgenerics)
 */
 }
 
-static	void	src_generic2(object fobj, object sgenerics)
+static	void	src_generic2(object fobj, object sgenerics, object vmethods)
 {
 	char	cname[NAMESZ], gname[NAMESZ], *tkn;
 
@@ -4324,6 +4346,8 @@ static	void	src_generic2(object fobj, object sgenerics)
 	
 	if (!gFindStr(sgenerics, gname))
 		gAddStr(sgenerics, gname, gNewWithStr(String, tkn));
+	if (vmethods  &&  !gFindStr(vmethods, tkn))
+		gAddStr(vmethods, tkn, gNewWithStr(String, tkn));
 /*  it's ok because sometimes there is a class and instance method which use
     the same generic
 	else
