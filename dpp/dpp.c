@@ -3657,9 +3657,16 @@ generate_fixed_arg_vmeth2(char 		*olmname,
 		rtn = gStringValue(gReturnType(prototype)),
 		olmname);
 	/*  Each parameter is a local initialized in its declaration (it may be
-	    const), inside a block opened after va_start.  */
+	    const), inside a block opened after va_start.  The method may be
+	    passed _rest_ (for a trailing ...), so va_end comes after it
+	    returns.  */
 	if (gSize(gParameters(prototype)) > 1)  {
-		gPuts(sobj, "\tva_list\t_rest_;\n\tva_start(_rest_, self);\n\t{\n");
+		int	isvoid = streq(rtn, "void");
+
+		gPuts(sobj, "\tva_list\t_rest_;\n");
+		if (!isvoid)
+			vPrintf(sobj, "\t%s\t_ret_;\n", rtn);
+		gPuts(sobj, "\tva_start(_rest_, self);\n\t{\n");
 
 		aseq = gSequence(avar);
 		while (pnxt = gNext(pseq), vnxt = gNext(vseq), anxt = gNext(aseq))
@@ -3669,17 +3676,25 @@ generate_fixed_arg_vmeth2(char 		*olmname,
 					vPrintf(sobj, "\t%s\n", tdef);
 				vPrintf(sobj, "\t%s = %s;\n", dcl, rhs);
 			}
-		gPuts(sobj, "\tva_end(_rest_);\n");
-	}  else  {
-		DISPOSE(pseq);
-		DISPOSE(vseq);
+		if (isvoid)
+			vPrintf(sobj, "\t%s(", mname);
+		else
+			vPrintf(sobj, "\t_ret_ = %s(", mname);
+		gPrintVars(prototype, sobj);
+		gPuts(sobj, ");\n\t}\n\tva_end(_rest_);\n");
+		if (!isvoid)
+			gPuts(sobj, "\treturn _ret_;\n");
+		gPuts(sobj, "}\n\n");
+		return;
 	}
+	DISPOSE(pseq);
+	DISPOSE(vseq);
 	if (streq(rtn, "void"))
 		vPrintf(sobj, "\t%s(", mname);
 	else
 		vPrintf(sobj, "\treturn %s(", mname);
 	gPrintVars(prototype, sobj);
-	gPuts(sobj, gSize(gParameters(prototype)) > 1 ? ");\n\t}\n}\n\n" : ");\n}\n\n");
+	gPuts(sobj, ");\n}\n\n");
 }
 
 static	void
