@@ -342,13 +342,15 @@ extern	CRITICALSECTION  _CI_CS_;	/*  used during class initialization  */
 	if (_CheckObjects_  &&  !IsObj(obj))				\
 		gInvalidObject(_LastGeneric_, argn, self)
 
+/*  gIsKindOf on a class asks whether it is a subclass, so the test is made
+    on the argument's class: a class object is not an instance of argType.  */
 #define ChkArgTyp(obj, argn, argType)					\
 	if (_CheckObjects_)  {						\
 		if (!IsObj(obj))					\
 			gInvalidObject(_LastGeneric_, argn, self);	\
 		if (argType)  {						\
 			object	lg = _LastGeneric_;			\
-			if (!gIsKindOf(obj, argType))			\
+			if (!gIsKindOf(ClassOf(obj), argType))		\
 				gInvalidType(lg, argn, self, argType, obj); \
 			_LastGeneric_ = lg;				\
 		}							\
