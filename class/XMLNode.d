@@ -181,8 +181,10 @@ private	cmeth	object	parse(InputStream *is)
 	ivType	*tiv, *niv;
 
 	while (EOF != (c=GETC(is))  &&  c != '<');
-	if (c == EOF)
+	if (c == EOF) {		/*  no element: not an XML document  */
+		set_error(is);
 		return NULL;
+	}
 	str.sz = 10000;
 	str.buf = Tnalloc(char, str.sz);
 	if (!(head = n = new_tag(self, is, pstr)))
