@@ -1672,6 +1672,7 @@ ofun	_FindMethod(object i, object generic)
 			}
 #endif
 		pos = cache_entry(giv->cache_idx, civ->cache_idx);
+		e = NULL;	/*  a position outside this cache is a miss  */
 		if (CACHE_POS_OK(mc, pos))
 			for (e=CACHE_LOAD(mc->table[pos]) ; e ; e=e->next)
 				if (e->cls == cls  &&  e->generic == generic  &&  e->level == 1)  {
