@@ -247,6 +247,7 @@ object	Generic(gGetLogLevel);
 object	Generic(gGetLogMode);
 object	Generic(gGetMGName);
 object	Generic(gGetName);
+object	Generic(gGetOrigin);
 object	Generic(gGetParent);
 object	Generic(gGetPeerCertificateIssuerName);
 object	Generic(gGetPeerCertificateSubjectName);
@@ -1498,6 +1499,11 @@ static	objrtn	_gGetMGName(object self)
 static	char *	_gGetName(object self)
 {
 	/* 6 */ return (*(gGetName_mt)_FindMethod(self, Generic(gGetName)))(self);
+}
+
+static	objrtn	_gGetOrigin(object self)
+{
+	/* 6 */ return (*(gGetOrigin_mt)_FindMethod(self, Generic(gGetOrigin)))(self);
 }
 
 static	objrtn	_gGetParent(object self)
@@ -3270,6 +3276,7 @@ gGetLogLevel_t	gGetLogLevel = _gGetLogLevel;
 gGetLogMode_t	gGetLogMode = _gGetLogMode;
 gGetMGName_t	gGetMGName = _gGetMGName;
 gGetName_t	gGetName = _gGetName;
+gGetOrigin_t	gGetOrigin = _gGetOrigin;
 gGetParent_t	gGetParent = _gGetParent;
 gGetPeerCertificateIssuerName_t	gGetPeerCertificateIssuerName = _gGetPeerCertificateIssuerName;
 gGetPeerCertificateSubjectName_t	gGetPeerCertificateSubjectName = _gGetPeerCertificateSubjectName;
@@ -3757,6 +3764,7 @@ void	InitGenerics()
 	InitGeneric( gGetLogMode );
 	InitGeneric( gGetMGName );
 	InitGeneric( gGetName );
+	InitGeneric( gGetOrigin );
 	InitGeneric( gGetParent );
 	InitGeneric( gGetPeerCertificateIssuerName );
 	InitGeneric( gGetPeerCertificateSubjectName );
