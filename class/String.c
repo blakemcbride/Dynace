@@ -86,11 +86,17 @@ static	String_cv_t	*String_cv;
 #include "memalloc.h" 
 #include <ctype.h> 
 #include <string.h> 
+#include <limits.h> 
 #include <stdlib.h> 
 #include <math.h> 
 
-#line 78 "String.d"
+#line 79 "String.d"
 #define SETSIZE(x) iv->iSize = ((x) ? (((x)-1)/iv->iBlksz + 1) * iv->iBlksz : 0) 
+
+
+
+
+#define GROWTH(need) (iv->iSize > INT_MAX / 3 * 2 || (need) > iv->iSize + iv->iSize / 2 ? (need) : iv->iSize + iv->iSize / 2) 
 
 
 
@@ -108,7 +114,7 @@ static	String_cv_t	*String_cv;
 #endif 
 
 
-#line 96 "String.d"
+#line 102 "String.d"
 #ifdef ADJUST 
 
 
@@ -118,12 +124,12 @@ static	String_cv_t	*String_cv;
 #else 
 
 
-#line 103 "String.d"
+#line 109 "String.d"
 #define FREE_UNUSED 
 #endif 
 
 
-#line 106 "String.d"
+#line 112 "String.d"
 static char getNextCharacter(ivType *iv, char **p, char *text, int right, int (*fun)(char)); 
 static int get_string(object, char **, char *, int); 
 
@@ -573,7 +579,7 @@ imeth objrtn String_im_gAppend(object self, object obj)
 			iv->iBlksz = ABS; 
 		if (len > iv->iBlksz) 
 			iv->iBlksz = (len / ABS + 1) * ABS; 
-		SETSIZE(need); 
+		SETSIZE(GROWTH(need)); 
 		iv->iStr = (char *) MA_realloc(iv->iStr, iv->iSize); 
 		SRC_REBASE(str, off); 
 	} 
@@ -596,7 +602,7 @@ imeth int String_im_gWrite(object self, char *buf, unsigned len)
 			iv->iBlksz = ABS; 
 		if (len > iv->iBlksz) 
 			iv->iBlksz = (len / ABS + 1) * ABS; 
-		SETSIZE(need); 
+		SETSIZE(GROWTH(need)); 
 		iv->iStr = (char *) MA_realloc(iv->iStr, iv->iSize); 
 		SRC_REBASE(buf, off); 
 	} 
@@ -693,7 +699,7 @@ cmeth objrtn String_cm_vSprintf(object self, char *fmt, va_list _rest_)
 	return obj; 
 } 
 
-#line 697 "String.c"
+#line 703 "String.c"
 
 static	objrtn	String_cfm_vSprintf(object self, char *fmt, ...)
 {
@@ -707,7 +713,7 @@ static	objrtn	String_cfm_vSprintf(object self, char *fmt, ...)
 
 
 
-#line 675 "String.d"
+#line 681 "String.d"
 imeth objrtn String_im_vBuild(object self, char *f, va_list _rest_)
 { String_iv_t *iv = GetIVs(String, self);
 	object obj; 
@@ -718,7 +724,7 @@ imeth objrtn String_im_vBuild(object self, char *f, va_list _rest_)
 	int oldSize = iv->iSize, oldLen, alias = 0; 
 	va_list _rest2_; 
 	va_copy(_rest2_, _rest_); 
-#line 689 "String.d"
+#line 695 "String.d"
 #define IN_OLD(p) ((p) >= oldStr && (p) < oldStr + oldSize) 
 
 
@@ -751,10 +757,10 @@ imeth objrtn String_im_vBuild(object self, char *f, va_list _rest_)
 			iv->iBlksz = ABS; 
 		if (tlen > iv->iBlksz) 
 			iv->iBlksz = (tlen / ABS + 1) * ABS; 
-		SETSIZE(tlen + 1); 
+		SETSIZE(GROWTH(tlen + 1)); 
 		iv->iStr = (char *) MA_realloc(iv->iStr, iv->iSize); 
 	} 
-#line 735 "String.d"
+#line 741 "String.d"
 #define GET_ARG(o, n) if (save && (o) == self) { str = save; len = oldLen; } else { len = get_string((o), &str, fun, (n)); if (save && IN_OLD(str)) str = save + (str - oldStr); } 
 	pbuf = iv->iStr; 
 	if (f) { 
@@ -781,7 +787,7 @@ imeth objrtn String_im_vBuild(object self, char *f, va_list _rest_)
 		return self; 
 } 
 
-#line 785 "String.c"
+#line 791 "String.c"
 
 static	objrtn	String_ifm_vBuild(object self, char *f, ...)
 {
@@ -795,7 +801,7 @@ static	objrtn	String_ifm_vBuild(object self, char *f, ...)
 
 
 
-#line 761 "String.d"
+#line 767 "String.d"
 cmeth objrtn String_cm_vBuild(object self, char *f, va_list _rest_)
 { 
 	object obj; 
@@ -845,7 +851,7 @@ cmeth objrtn String_cm_vBuild(object self, char *f, va_list _rest_)
 	return newObj; 
 } 
 
-#line 849 "String.c"
+#line 855 "String.c"
 
 static	objrtn	String_cfm_vBuild(object self, char *f, ...)
 {
@@ -858,7 +864,7 @@ static	objrtn	String_cfm_vBuild(object self, char *f, ...)
 }
 
 
-#line 810 "String.d"
+#line 816 "String.d"
 static int get_string(object obj, char **str, char *fun, int argn) 
 { 
 	ivType *iv2; 
@@ -1347,7 +1353,7 @@ imeth int String_im_gBufferSize(object self)
 } 
 
 
-#line 1351 "String.c"
+#line 1357 "String.c"
 
 objrtn	String_initialize(void)
 {

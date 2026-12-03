@@ -43,7 +43,7 @@
 
 
 typedef	struct  _header  {
-	char	status;		/*  Used/Free/ **froZen**	*/
+	char	status;		/*  Used/Free/Large/ **froZen**	*/
 	struct	_header	*next;	/*  Next free header or pointer to pointer
 				    using this memory block	*/
 	unsigned  rsize;	/*  request size		*/
@@ -117,6 +117,25 @@ void	*MA_malloc(unsigned n, void *p)
 	if (!n)
 		++n;
 	sz = RND(n);
+
+	/*  A large block comes from malloc and goes back with free.  Kept in
+	    the buckets, every size a growing buffer passed through would stay
+	    allocated, since free blocks are never merged.  */
+	if (sz > DBS)  {
+		h = (Header *) malloc(sizeof(Header) + sz);
+		if (!h)  {
+#ifndef	__COSMIC__
+			fprintf(stderr, "\nOut of memory.\n");
+#endif
+			exit(1);
+		}
+		h->status = 'L';
+		h->next = (Header *) p;
+		h->rsize = n;
+		h->size = sz;
+		LEAVECRITICALSECTION(CS);
+		return h+1;
+	}
 
 	/*  find starting bucket  */
 	for (i=1 ; Map[i].userBytes  &&  Map[i].userBytes <= sz ; ++i);
@@ -200,6 +219,15 @@ void	MA_free(void *arg)
 	Header	*h = (Header *) arg;
 
 	ENTERCRITICALSECTION(CS);
+	if (h  &&  h[-1].status == 'L')  {
+		h--;
+		if (h->next)
+			*((char **) h->next) = NULL;
+		h->status = 'F';
+		LEAVECRITICALSECTION(CS);
+		free(h);
+		return;
+	}
 	if (!h  ||  (--h)->status != 'U') {
 		LEAVECRITICALSECTION(CS);
 		return;
@@ -251,6 +279,28 @@ void	*MA_realloc(void *arg, unsigned n)
 	Header	*h = (Header *) arg;
 
 	ENTERCRITICALSECTION(CS);
+	if (h  &&  h[-1].status == 'L')  {
+		Header	*nh;
+		unsigned  sz;
+
+		h--;
+		if (h->size >= n)  {
+			h->rsize = n;
+			LEAVECRITICALSECTION(CS);
+			return h+1;
+		}
+		sz = RND(n);
+		if (!(nh = (Header *) realloc(h, sizeof(Header) + sz)))  {
+#ifndef	__COSMIC__
+			fprintf(stderr, "\nOut of memory.\n");
+#endif
+			exit(1);
+		}
+		nh->size = sz;
+		nh->rsize = n;
+		LEAVECRITICALSECTION(CS);
+		return nh+1;
+	}
 	if (!h  ||  (--h)->status != 'U') {
 		LEAVECRITICALSECTION(CS);
 		return NULL;

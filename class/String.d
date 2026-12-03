@@ -68,6 +68,7 @@ init:	class_init;
 #include "memalloc.h"
 #include <ctype.h>
 #include <string.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <math.h>
 
@@ -76,6 +77,11 @@ init:	class_init;
 /*  calculates correct size based on blksz  */
 
 #define SETSIZE(x)	iSize = ((x) ? (((x)-1)/iBlksz + 1) * iBlksz : 0)
+
+/*  The size to grow to when need bytes don't fit: at least half again the
+    current size, so a string built by many small appends is copied a
+    logarithmic number of times rather than once every ABS bytes.  */
+#define	GROWTH(need)	(iSize > INT_MAX / 3 * 2  ||  (need) > iSize + iSize / 2 ? (need) : iSize + iSize / 2)
 
 /*  A source pointer may point into this string's own buffer (gAppend(s, s),
     or a char * taken from it), which MA_realloc may move.  Remember its
@@ -552,7 +558,7 @@ imeth	gAppend(obj)
 			iBlksz = ABS;
 		if (len > iBlksz)
 			iBlksz = (len / ABS + 1) * ABS;
-		SETSIZE(need);
+		SETSIZE(GROWTH(need));
 		iStr = (char *) MA_realloc(iStr, iSize);
 		SRC_REBASE(str, off);
 	}
@@ -575,7 +581,7 @@ imeth	int	gWrite(char *buf, unsigned len)
 			iBlksz = ABS;
 		if (len > iBlksz)
 			iBlksz = (len / ABS + 1) * ABS;
-		SETSIZE(need);
+		SETSIZE(GROWTH(need));
 		iStr = (char *) MA_realloc(iStr, iSize);
 		SRC_REBASE(buf, off);
 	}
@@ -718,7 +724,7 @@ imeth	vBuild(char *f, ...)
 			iBlksz = ABS;
 		if (tlen > iBlksz)
 			iBlksz = (tlen / ABS + 1) * ABS;
-		SETSIZE(tlen + 1);
+		SETSIZE(GROWTH(tlen + 1));
 		iStr = (char *) MA_realloc(iStr, iSize);
 	}
 
