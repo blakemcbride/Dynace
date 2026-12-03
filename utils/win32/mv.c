@@ -37,7 +37,7 @@
 
 static	void	strip_path();
 static	void	usage();
-static	int	rm();
+static	int	move();
 
 
 int	main(argc, argv)
@@ -113,9 +113,7 @@ char	*argv[];
 			if (c != '/'  &&  c != '\\'  &&  c != ':')
 				strcat(buf, "/");
 			strcat(buf, tmp);
-			if (!existing)
-				rm(buf, force);
-			r = rename(argv[i], buf);
+			r = move(argv[i], buf, !existing, force);
 			if (r)  {
 				if (!quiet)
 					fprintf(stderr, "mv:  Can't move %s to %s\n", argv[i], buf);
@@ -123,9 +121,7 @@ char	*argv[];
 			} else if (verbose)
 				fprintf(stderr, "Moving %s -> %s\n", argv[i], buf);
 		}  else  {
-			if (!existing)
-				rm(argv[argc], force);
-			r = rename(argv[i], argv[argc]);
+			r = move(argv[i], argv[argc], !existing, force);
 			if (r)  {
 				if (!quiet)
 					fprintf(stderr, "mv:  Can't move %s to %s\n", argv[i], argv[argc]);
@@ -161,18 +157,28 @@ char	*from, *to;
 	strcpy(to, from);
 }
 
-static	int	rm(f, force)
-char	*f;
-int	force;
-{
-	int	r;
+/*  Move src to dst.  An existing dst is replaced (if replace) by the move
+    itself, so a move that fails leaves it alone, and renaming Foo to foo
+    on a case-insensitive file system renames the file instead of deleting
+    it first.  With force a read-only dst is replaced too.  */
 
-	r = unlink(f);
-	if (r  &&  force)  {
-		SetFileAttributes(f, FILE_ATTRIBUTE_NORMAL);
-		r = unlink(f);
+static	int	move(src, dst, replace, force)
+char	*src, *dst;
+int	replace, force;
+{
+	DWORD	flags = MOVEFILE_COPY_ALLOWED | (replace ? MOVEFILE_REPLACE_EXISTING : 0);
+	DWORD	attr;
+
+	if (MoveFileEx(src, dst, flags))
+		return 0;
+	if (replace  &&  force  &&  (attr = GetFileAttributes(dst)) != (DWORD) -1  &&
+	    (attr & FILE_ATTRIBUTE_READONLY)) {
+		SetFileAttributes(dst, attr & ~FILE_ATTRIBUTE_READONLY);
+		if (MoveFileEx(src, dst, flags))
+			return 0;
+		SetFileAttributes(dst, attr);
 	}
-	return(r);
+	return -1;
 }
 
 

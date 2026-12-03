@@ -31,10 +31,14 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <dos.h>
+#include <io.h>
+#include <errno.h>
+#include <string.h>
 
 static	void	strip_path();
 static	void	usage();
 static	int	rm();
+static	int	move();
 
 
 int	main(argc, argv)
@@ -110,9 +114,7 @@ char	*argv[];
 			if (c != '/'  &&  c != '\\'  &&  c != ':')
 				strcat(buf, "/");
 			strcat(buf, tmp);
-			if (!existing)
-				rm(buf, force);
-			r = rename(argv[i], buf);
+			r = move(argv[i], buf, !existing, force);
 			if (r)  {
 				if (!quiet)
 					fprintf(stderr, "mv:  Can't move %s to %s\n", argv[i], buf);
@@ -120,9 +122,7 @@ char	*argv[];
 			} else if (verbose)
 				fprintf(stderr, "Moving %s -> %s\n", argv[i], buf);
 		}  else  {
-			if (!existing)
-				rm(argv[argc], force);
-			r = rename(argv[i], argv[argc]);
+			r = move(argv[i], argv[argc], !existing, force);
 			if (r)  {
 				if (!quiet)
 					fprintf(stderr, "mv:  Can't move %s to %s\n", argv[i], argv[argc]);
@@ -156,6 +156,25 @@ char	*from, *to;
 		if (*t == '/'  ||  *t == '\\'  ||  *t == ':')
 			from = t + 1;
 	strcpy(to, from);
+}
+
+/*  Move src to dst, deleting an existing dst (if replace) only when it is
+    what stopped the rename, so a move that can't be done (to another
+    drive, say) leaves dst alone.  DOS names have no case, so a name that
+    differs only in case is the same file and nothing is done.  (Other
+    spellings of the same path aren't recognized.)  */
+
+static	int	move(src, dst, replace, force)
+char	*src, *dst;
+int	replace, force;
+{
+	if (!stricmp(src, dst))
+		return 0;
+	if (!rename(src, dst))
+		return 0;
+	if (!replace  ||  errno != EACCES  ||  access(dst, 0)  ||  rm(dst, force))
+		return -1;
+	return rename(src, dst);
 }
 
 static	int	rm(f, force)
