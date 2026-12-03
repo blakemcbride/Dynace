@@ -827,6 +827,7 @@ cmeth objrtn String_cm_vBuild(object self, char *f, va_list _rest_)
 	iv->iBlksz = 1; 
 	SETSIZE(tlen + 1); 
 	iv->iStr = (char *) MA_malloc(iv->iSize, &iv->iStr); 
+	iv->iFiller = MASK_FILLER; 
 
 
 
@@ -851,7 +852,7 @@ cmeth objrtn String_cm_vBuild(object self, char *f, va_list _rest_)
 	return newObj; 
 } 
 
-#line 855 "String.c"
+#line 856 "String.c"
 
 static	objrtn	String_cfm_vBuild(object self, char *f, ...)
 {
@@ -864,7 +865,7 @@ static	objrtn	String_cfm_vBuild(object self, char *f, ...)
 }
 
 
-#line 821 "String.d"
+#line 822 "String.d"
 static int get_string(object obj, char **str, char *fun, int argn) 
 { 
 	ivType *iv2; 
@@ -1353,7 +1354,7 @@ imeth int String_im_gBufferSize(object self)
 } 
 
 
-#line 1357 "String.c"
+#line 1358 "String.c"
 
 objrtn	String_initialize(void)
 {

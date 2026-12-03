@@ -794,6 +794,7 @@ cmeth	vBuild(char *f, ...)
 	iBlksz = 1;
 	SETSIZE(tlen + 1);
 	iStr = (char *) MA_malloc(iSize, &iStr);
+	iFiller = MASK_FILLER;
 	
 	/*  Build string  */
 
