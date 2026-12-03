@@ -400,7 +400,9 @@ imeth void * Time_im_gPointerValue(object self)
 imeth objrtn Time_im_gChangeValue(object self, object val)
 { Time_iv_t *iv = GetIVs(Time, self);
 	ChkArg(val, 2); 
-	iv->iVal = gLongValue(val); 
+
+
+	iv->iVal = gIsKindOf(val, Time) ? gTimeValue(val) : gLongValue(val); 
 	return self; 
 } 
 
@@ -483,7 +485,7 @@ imeth long Time_im_gDifference(object self, object tm)
 } 
 
 
-#line 487 "Time.c"
+#line 489 "Time.c"
 
 objrtn	Time_initialize(void)
 {

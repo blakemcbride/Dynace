@@ -362,7 +362,9 @@ imeth	void	*gPointerValue()
 imeth	gChangeValue(val)
 {
 	ChkArg(val, 2);
-	iVal = gLongValue(val);
+	/*  gLongValue on a DateTime is its date (through Date), so a Time or
+	    DateTime gives its time with gTimeValue  */
+	iVal = gIsKindOf(val, Time) ? gTimeValue(val) : gLongValue(val);
 	return self;
 }
 
