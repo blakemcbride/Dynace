@@ -459,6 +459,7 @@ PMETHOD int restCall(object self)
 	char *verb = gStringValue(iv->iVerb); 
 	object header, seq; 
 	FILE *outputFile = NULL; 
+	char *tmpName = NULL; 
 	long httpCode = 0; 
 	int ret; 
 
@@ -468,13 +469,20 @@ PMETHOD int restCall(object self)
 
 	if (iv->iResponseHeaders) 
 		iv->iResponseHeaders = gDeepDispose(iv->iResponseHeaders); 
-
+#line 430 "HttpRequest.d"
 	if (iv->iOutputFileName) { 
-		outputFile = fopen(gStringValue(iv->iOutputFileName), "wb"); 
+		char *name = gStringValue(iv->iOutputFileName); 
+
+		if (tmpName = (char *) malloc(strlen(name) + 9)) { 
+			sprintf(tmpName, "%s.httptmp", name); 
+			outputFile = fopen(tmpName, "wb"); 
+		} 
 		if (!outputFile) { 
+			if (tmpName) 
+				free(tmpName); 
 			if (iv->iErrorMessage) 
 				gDispose(iv->iErrorMessage); 
-			iv->iErrorMessage = vBuild(String, "Unable to open output file - ", gStringValue(iv->iOutputFileName), END); 
+			iv->iErrorMessage = vBuild(String, "Unable to open output file - ", name, END); 
 			return -1; 
 		} 
 	} 
@@ -486,8 +494,11 @@ PMETHOD int restCall(object self)
 		iv->iErrorMessage = gNewWithStr(String, "ERROR: Failed to create curl handle in fetch_session"); 
 
 		LOG_ERROR(HttpRequest_cv->cLogger, "Failed to create curl handle in fetch_session"); 
-		if (outputFile) 
+		if (outputFile) { 
 			fclose(outputFile); 
+			remove(tmpName); 
+			free(tmpName); 
+		} 
 
 		return CURLE_FAILED_INIT; 
 	} 
@@ -553,6 +564,17 @@ PMETHOD int restCall(object self)
 			gDispose(iv->iErrorMessage); 
 		iv->iErrorMessage = vBuild(String, "Error writing output file - ", gStringValue(iv->iOutputFileName), END); 
 		ret = CURLE_WRITE_ERROR; 
+	} 
+	if (tmpName) { 
+		if (ret == CURLE_OK && rename(tmpName, gStringValue(iv->iOutputFileName))) { 
+			if (iv->iErrorMessage) 
+				gDispose(iv->iErrorMessage); 
+			iv->iErrorMessage = vBuild(String, "Unable to replace output file - ", gStringValue(iv->iOutputFileName), END); 
+			ret = CURLE_WRITE_ERROR; 
+		} 
+		if (ret != CURLE_OK) 
+			remove(tmpName); 
+		free(tmpName); 
 	} 
 
 
@@ -696,7 +718,7 @@ static int my_trace(CURL *handle, curl_infotype type, char *data, size_t size, v
 	return 0; 
 } 
 
-#line 700 "HttpRequest.c"
+#line 722 "HttpRequest.c"
 
 objrtn	HttpRequest_initialize(void)
 {

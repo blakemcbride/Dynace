@@ -413,6 +413,7 @@ private imeth int restCall()
 	char *verb = gStringValue(iVerb);
 	object header, seq;
 	FILE *outputFile = NULL;
+	char *tmpName = NULL;	/*  the output goes here until the transfer succeeds  */
 	long httpCode = 0;
 	int ret;
 
@@ -423,12 +424,22 @@ private imeth int restCall()
 	if (iResponseHeaders)
 		iResponseHeaders = gDeepDispose(iResponseHeaders);
 
+	/*  The output file is written under a temporary name and renamed over
+	    the target only when the transfer succeeds, so a failed request
+	    leaves any previous file alone.  */
 	if (iOutputFileName) {
-		outputFile = fopen(gStringValue(iOutputFileName), "wb");
+		char	*name = gStringValue(iOutputFileName);
+
+		if (tmpName = (char *) malloc(strlen(name) + 9)) {
+			sprintf(tmpName, "%s.httptmp", name);
+			outputFile = fopen(tmpName, "wb");
+		}
 		if (!outputFile) {
+			if (tmpName)
+				free(tmpName);
 			if (iErrorMessage)
 				gDispose(iErrorMessage);
-			iErrorMessage = vBuild(String, "Unable to open output file - ", gStringValue(iOutputFileName), END);
+			iErrorMessage = vBuild(String, "Unable to open output file - ", name, END);
 			return -1;
 		}
 	}
@@ -440,8 +451,11 @@ private imeth int restCall()
 		iErrorMessage = gNewWithStr(String, "ERROR: Failed to create curl handle in fetch_session");
 		/* log error */
 		LOG_ERROR(cLogger, "Failed to create curl handle in fetch_session");
-		if (outputFile)
+		if (outputFile) {
 			fclose(outputFile);
+			remove(tmpName);
+			free(tmpName);
+		}
 		/* return error */
 		return CURLE_FAILED_INIT;
 	}
@@ -507,6 +521,17 @@ private imeth int restCall()
 			gDispose(iErrorMessage);
 		iErrorMessage = vBuild(String, "Error writing output file - ", gStringValue(iOutputFileName), END);
 		ret = CURLE_WRITE_ERROR;
+	}
+	if (tmpName) {
+		if (ret == CURLE_OK  &&  rename(tmpName, gStringValue(iOutputFileName))) {
+			if (iErrorMessage)
+				gDispose(iErrorMessage);
+			iErrorMessage = vBuild(String, "Unable to replace output file - ", gStringValue(iOutputFileName), END);
+			ret = CURLE_WRITE_ERROR;
+		}
+		if (ret != CURLE_OK)
+			remove(tmpName);
+		free(tmpName);
 	}
 
 	/* cleanup curl handle */
