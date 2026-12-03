@@ -4240,6 +4240,7 @@ pp_body(char	*p,
 {
 	int	bracelevel = 1;
 	char	*rest_arg;
+	long	line, lastline = -1, ppline = -1;  /*  ppline: last preprocessor line  */
 
 	if (!tkn)
 		return;
@@ -4277,6 +4278,13 @@ pp_body(char	*p,
 			
 	while (bracelevel  &&  tkn  &&  (tkn = gNextToken(fobj)))  {
 		p = gStringValue(tkn);
+		/*  A directive is one line (continuations are joined), and its
+		    first token starts with '#'.  A return in a macro body is
+		    left alone: its expression can't span the following lines.  */
+		line = gLineNumber(tkn);
+		if (*p == '#'  &&  line != lastline)
+			ppline = line;
+		lastline = line;
 		if (*p == '}'  &&  bracelevel)  {
 			if (!--bracelevel  &&  rest_arg)  {
 				/*  end of inner block, on the closing brace's line  */
@@ -4285,7 +4293,7 @@ pp_body(char	*p,
 			}
 		} else if (*p == '{')
 			bracelevel++;
-		else if (rest_arg  &&  streq(p, "return"))  {
+		else if (rest_arg  &&  streq(p, "return")  &&  line != ppline)  {
 			put_s1_return(fobj, sobj, mclass, tkn, prototype);
 			continue;
 		}
