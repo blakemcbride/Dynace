@@ -4439,12 +4439,20 @@ addto_generics(object smethods,		/*  source methods  		*/
 		}  else
 			ErrorCode |= gMatch(gproto, mproto);
 	}
-	for (seq = gSequence(smethods) ; obj = gNext(seq) ; )
-		if (!InKernel  &&  !gFind(usedMethods, gGetMGName(gValue(obj))))  {
+	/*  A method is looked up by its key; an -X method linked only to an
+	    overloaded generic may have been renamed (optimized to the method
+	    itself), so the key is checked as well as the name.  */
+	for (seq = gSequence(smethods) ; obj = gNext(seq) ; )  {
+		object	key = gNewWithStr(String, gStringKey(obj));
+		int	used = gFind(usedMethods, key)  ||  gFind(usedMethods, gGetMGName(gValue(obj)));
+
+		DISPOSE(key);
+		if (!InKernel  &&  !used)  {
 			ErrorCode = 1;
 			vPrintf(stdoutStream, "Method %s has not been assigned to any generic.\n",
 				gStringKey(obj));
 		}
+	}
 	DISPOSE(usedMethods);
 }
 
