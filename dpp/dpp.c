@@ -2914,16 +2914,15 @@ static	void	proc_doc_cls(object classes, char *buf, char *word, object fobj)
 
 static	void proc_doc_gen(object generics, char *buf, char *word, object fobj)
 {
-	char	*next, *p;
+	char	*next;
 	object	type, proto, gn;
 	
 	while (gGets(fobj, buf, BUFSIZE))  {
 		for (next=buf ; isspace(*next) ; ++next);
 		if (!*next  ||  *next == ';')
 			continue;
-		for (p=next ; *p ; ++p)
-			if (*p == ':')
-				continue;
+		if (strchr(next, ':'))	/*  a header line such as Class: X  */
+			continue;
 		if (!(next = gettype(next, word)))
 			continue;
 		type = gNewWithStr(String, word);
