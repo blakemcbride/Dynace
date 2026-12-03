@@ -40,6 +40,7 @@
 #include <errno.h>
 #include <ctype.h>
 #include <time.h>
+#include "JmgStat.h"
 
 #define	MAXDIR	256
 
@@ -321,10 +322,10 @@ int	existing;   /*  don't overwrite existing files  */
 		    time by approx 1 sec sometimes.  */
 		/*  Another problem I discovered is that Windows gets confused regarding time zones and daylight savings times.
 		    The code I use fixes all that.  */
-		long	ft, tt;
+		time_t	ft, tt;		/*  what GetUTCFileModTime writes (8 bytes on modern Windows)  */
 
 		if (!_stat(tf, &tsb)  &&  !_stat(ff, &fsb)  &&  GetUTCFileModTime (ff, &ft)  &&  GetUTCFileModTime (tf, &tt)) {
-			long d = ft - tt;
+			long d = (long) (ft - tt);
 			if (d < 0L)
 				d = -d;
 			if (debug)
