@@ -3557,17 +3557,33 @@ static	const char	*find_decl_name(const char *decl, const char *var)
 	return NULL;
 }
 
+/*  remove the storage class register, which a type name can't have  */
+
+static	void	strip_register(char *s)
+{
+	char	*p = s, *e;
+
+	while (p = strstr(p, "register"))
+		if ((p == s  ||  !irest(p[-1]))  &&  !irest(p[8]))  {
+			for (e=p+8 ; *e == ' ' ; e++);
+			memmove(p, e, strlen(e)+1);
+		} else
+			p += 8;
+}
+
 static	void	vararg_decl(const char *decl, const char *var, char *tdef, char *dcl, char *rhs)
 {
 	const char	*p, *vp, *e;
-	char	type[VDSZ], tname[VDSZ];
+	char	type[VDSZ], tname[VDSZ], tdcl[VDSZ];
 	size_t	vl = strlen(var);
 	int	depth, isfloat;
 
 	*tdef = '\0';
 	if (!(vp = find_decl_name(decl, var)))  {
 		sfmt(dcl, VDSZ, "%s", decl);
-		sfmt(rhs, VDSZ, "va_arg(_rest_, %s)", decl);
+		sfmt(tdcl, VDSZ, "%s", decl);
+		strip_register(tdcl);
+		sfmt(rhs, VDSZ, "va_arg(_rest_, %s)", tdcl);
 		return;
 	}
 
@@ -3589,19 +3605,22 @@ static	void	vararg_decl(const char *decl, const char *var, char *tdef, char *dcl
 	} else
 		sfmt(dcl, VDSZ, "%s", decl);
 
-	/*  locate the name again in the (possibly rewritten) declaration  */
-	if (!(vp = find_decl_name(dcl, var)))  {
-		sfmt(rhs, VDSZ, "va_arg(_rest_, %s)", dcl);
+	/*  The type names are made from the (possibly rewritten) declaration
+	    without register; the variable keeps it.  */
+	sfmt(tdcl, VDSZ, "%s", dcl);
+	strip_register(tdcl);
+	if (!(vp = find_decl_name(tdcl, var)))  {
+		sfmt(rhs, VDSZ, "va_arg(_rest_, %s)", tdcl);
 		return;
 	}
 
-	if (strchr(dcl, '(')  ||  strchr(dcl, '['))  {	/*  needs a typedef  */
+	if (strchr(tdcl, '(')  ||  strchr(tdcl, '['))  {	/*  needs a typedef  */
 		sfmt(tname, VDSZ, "_%s_t", var);
-		sfmt(tdef, VDSZ, "typedef %.*s%s%s;", (int)(vp-dcl), dcl, tname, vp+vl);
+		sfmt(tdef, VDSZ, "typedef %.*s%s%s;", (int)(vp-tdcl), tdcl, tname, vp+vl);
 		sfmt(rhs, VDSZ, "va_arg(_rest_, %s)", tname);
 		return;
 	}
-	sfmt(type, VDSZ, "%.*s%s", (int)(vp-dcl), dcl, vp+vl);
+	sfmt(type, VDSZ, "%.*s%s", (int)(vp-tdcl), tdcl, vp+vl);
 	for (e=type+strlen(type) ; e > type  &&  e[-1] == ' ' ; e--);
 	type[e-type] = '\0';
 	if (is_promoted(type, &isfloat))
