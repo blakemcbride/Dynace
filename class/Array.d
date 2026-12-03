@@ -195,17 +195,27 @@ imeth	unsigned  gRank()
 	return iRank;
 }
 
+/*  The shape is a ShortArray, or an IntegerArray when a dimension is
+    larger than a short holds.  */
+
 imeth	gShape()
 {
 	unsigned  i;
 	object	r;
 	ivType	*iv2;
+	int	big = 0;
 
-	r = vNew(ShortArray, 1, iRank);
+	for (i=0 ; i < iRank ; ++i)
+		if (iShape[i] > SHRT_MAX)
+			big = 1;
+	r = big ? vNew(IntegerArray, 1, iRank) : vNew(ShortArray, 1, iRank);
 	iv2 = ivPtr(r);
 
 	for (i=0 ; i < iRank ; ++i)
-		((short *) iv2->iArray)[i] = iShape[i];
+		if (big)
+			((int *) iv2->iArray)[i] = (int) iShape[i];
+		else
+			((short *) iv2->iArray)[i] = (short) iShape[i];
 
 	return r;
 }
@@ -293,6 +303,8 @@ cmeth	gIota(int n)
 	ivType	*iv;
 	
 	USE(self);
+	if (n > 0  &&  (long) Index_origin + n - 1 > SHRT_MAX)
+		gError(Dynace, "Error: gIota value too large for a ShortArray.\n");
 	a = vNew(ShortArray, 1, n);
 	iv = ivPtr(a);
 	for (c=Index_origin, i=0 ; i < n ; )
