@@ -326,10 +326,22 @@ imeth objrtn DateTime_im_gChangeLongValue(object self, long val)
 	return self; 
 } 
 
+
+
+
+
 imeth objrtn DateTime_im_gChangeValue(object self, object from)
 { 
-	oSuper(DateTime_c, gChangeDateValue, self)(self, gDateValue(from)); 
-	gChangeTimeValue(self, gTimeValue(from)); 
+	ChkArg(from, 2); 
+	if (gIsKindOf(from, DateTime)) { 
+		oSuper(DateTime_c, gChangeDateValue, self)(self, gDateValue(from)); 
+		gChangeTimeValue(self, gTimeValue(from)); 
+	} else if (gIsKindOf(from, Time)) 
+		gChangeTimeValue(self, gTimeValue(from)); 
+	else if (gIsKindOf(from, Date)) 
+		gChangeLongValue(self, gDateValue(from)); 
+	else 
+		gChangeLongValue(self, gLongValue(from)); 
 	return self; 
 } 
 
@@ -345,7 +357,7 @@ imeth objrtn DateTime_im_gFormatDateTime(object self, char *dtbuf, char *tmbuf)
 } 
 
 
-#line 349 "DateTime.c"
+#line 361 "DateTime.c"
 
 objrtn	DateTime_initialize(void)
 {

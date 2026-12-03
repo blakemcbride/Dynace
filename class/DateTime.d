@@ -290,10 +290,22 @@ imeth	gChangeLongValue(long val)
 	return self;
 }
 
+/*  A DateTime gives its date and time.  A Time has no date, so only the
+    time changes.  A Date, or a number (as gChangeLongValue), gives the
+    date, at time 0.  */
+
 imeth	gChangeValue(object from)
 {
-	gChangeDateValue(super, gDateValue(from));
-	gChangeTimeValue(self, gTimeValue(from));
+	ChkArg(from, 2);
+	if (gIsKindOf(from, DateTime))  {
+		gChangeDateValue(super, gDateValue(from));
+		gChangeTimeValue(self, gTimeValue(from));
+	} else if (gIsKindOf(from, Time))
+		gChangeTimeValue(self, gTimeValue(from));
+	else if (gIsKindOf(from, Date))
+		gChangeLongValue(self, gDateValue(from));
+	else
+		gChangeLongValue(self, gLongValue(from));
 	return self;
 }
 
