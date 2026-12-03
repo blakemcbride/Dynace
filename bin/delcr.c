@@ -24,49 +24,77 @@
 #define WMODE	"wb"
 #endif
 
-static	void	copy(FILE *ffp, FILE *tfp);
+static	int	copy(FILE *ffp, FILE *tfp);
+static	int	replace(char *tfile, char *ffile, struct stat *sb);
 
 int main(int argc, char *argv[])
 {
 	FILE	*ffp, *tfp;
 	char	*ffile, tfile[20];
-	int	fd;
+	int	fd, r, err = 0;
+	struct	stat	sb;
 
 	while (--argc)  {
-		if (NULL == (ffp = fopen(ffile=*++argv, RMODE)))  {
+		ffile = *++argv;
+		/*  a missing file (an unmatched pattern in the makefile) or a
+		    directory is skipped, as before, without failing  */
+		if (stat(ffile, &sb)  ||  (sb.st_mode & S_IFMT) != S_IFREG)  {
+			fprintf(stderr, "Can't open %s\n", ffile);
+			continue;
+		}
+		if (NULL == (ffp = fopen(ffile, RMODE)))  {
 			fprintf(stderr, "Can't open %s\n", ffile);
 			continue;
 		}
 		strcpy(tfile, "tfXXXXXX");
 		fd = mkstemp(tfile);
-		if (NULL == (tfp = fdopen(fd, WMODE)))  {
+		if (fd == -1  ||  NULL == (tfp = fdopen(fd, WMODE)))  {
 			fprintf(stderr, "Can't create %s\n", tfile);
 			fclose(ffp);
+			err = 1;
 			continue;
 		}
-		copy(ffp, tfp);
+		r = copy(ffp, tfp);
 		fclose(ffp);
-		fclose(tfp);
-		unlink(ffile);
-		rename(tfile, ffile);
-		chmod(ffile, S_IRUSR|S_IWUSR | S_IRGRP|S_IWGRP | S_IROTH|S_IWOTH);
+		if (fclose(tfp))
+			r = -1;
+		if (r)  {	/*  the original is left as it was  */
+			fprintf(stderr, "Error converting %s\n", ffile);
+			unlink(tfile);
+			err = 1;
+		} else if (replace(tfile, ffile, &sb))
+			err = 1;
 	}
-	exit(0);
+	exit(err);
 #ifdef PLAN9
 	return 0; /* never reached but needed by Plan-9  */
 #endif
 }
 
-static	void	copy(FILE *ffp, FILE *tfp)
-{
-	register int	c;
+/*  copy without CRs and ^Zs; -1 on a read or write error  */
 
-	while (1)  {
-		c = getc(ffp);
-		if (c == EOF  &&  feof(ffp))
-			return;
-		if (c != '\r'  &&  c != 26)
-			putc(c, tfp);
+static	int	copy(FILE *ffp, FILE *tfp)
+{
+	int	c;
+
+	while (EOF != (c = getc(ffp)))
+		if (c != '\r'  &&  c != 26  &&  EOF == putc(c, tfp))
+			return -1;
+	return ferror(ffp) ? -1 : 0;
+}
+
+/*  Put the converted tfile in place of ffile, with ffile's permissions.  */
+
+static	int	replace(char *tfile, char *ffile, struct stat *sb)
+{
+	chmod(tfile, sb->st_mode & 07777);
+#if	!defined(unix)  &&  !defined(__unix__)  &&  !defined(__APPLE__)
+	unlink(ffile);		/*  rename may not replace a file here  */
+#endif
+	if (rename(tfile, ffile))  {
+		fprintf(stderr, "Can't replace %s (the converted file is %s)\n", ffile, tfile);
+		return -1;
 	}
+	return 0;
 }
 

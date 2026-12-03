@@ -90,7 +90,7 @@ setup.dos :
 	cd class    ; ../bin/addcr  README *.d *.h *.c
 	cd threads  ; ../bin/addcr  README *.d     *.c
 	cd dpp      ; ../bin/addcr  README *.d *.h *.c
-	cd docs     ; ../bin/delcr *
+	cd docs     ; ../bin/addcr *.txt
 	cd generics ; ../bin/addcr  README
 	find examples -name 'readme'       -exec bin/addcr \{\} \;
 	find examples -name 'README'       -exec bin/addcr \{\} \;
