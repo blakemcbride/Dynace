@@ -271,6 +271,7 @@ static	ThreadRec	*Threads;	/*  registered threads (THR_CS)	*/
 static	CRITICALSECTION	 THR_CS;
 static	THREAD_LOCAL	ThreadRec	*MyThread;
 static	volatile int	World_stopped;
+static	THREAD_LOCAL	int	Marking;	/*  this thread is gGC, with the world stopped  */
 static	int	Stw_ready;		/*  InitKernel has set things up  */
 
 LOCAL	void	register_thread(void);
@@ -1507,6 +1508,12 @@ LOCAL	void	cache_add(int row, int col, object generic, object cls, int level, ob
     just avoid the problem by not adding it to the cache.
 */
 
+#ifdef	STOP_THE_WORLD
+	/*  A marking function may dispatch while gGC has the other threads
+	    stopped, and one of them may hold the malloc lock.  */
+	if (Marking)
+		return;
+#endif
 	e = (element *) calloc(1, sizeof(element));
 	if (!e)
 		return;
@@ -1550,16 +1557,26 @@ find_method(object	generic,
 
 	civ = SCIV(cls);
 	if (level == 1) {
-		ENTERCRITICALSECTION(civ->cs);
+#ifdef	STOP_THE_WORLD
+		/*  When gGC's marking dispatches, a stopped thread may hold the
+		    class lock, and nothing else is running.  */
+		int	lock = !Marking;
+#else
+		int	lock = 1;
+#endif
+		if (lock)
+			ENTERCRITICALSECTION(civ->cs);
 		for (ml=civ->direct_methods ; ml ; ml=ml->next)  {
 			miv = (Method_iv_t *) direct_ivs(ml->obj);
 			if (miv->generic == generic)  {
 				*mo = ml->obj;
-				LEAVECRITICALSECTION(civ->cs);
+				if (lock)
+					LEAVECRITICALSECTION(civ->cs);
 				return miv;
 			}
 		}
-		LEAVECRITICALSECTION(civ->cs);
+		if (lock)
+			LEAVECRITICALSECTION(civ->cs);
 	}
 
 	/*  check the super classes  */
@@ -2696,8 +2713,13 @@ cmeth	objrtn	Dynace_cm_gGC(object self)
 
 	/*  Take every lock that marking and doom_unmarked need before stopping
 	    the other threads, so none of them can be stopped holding one.
-	    Marking never dispatches or allocates.  */
+	    The kernel's marking never dispatches or allocates, but a class's
+	    marking function (gMarkingMethod) may dispatch.  MC_CS is held
+	    here (it is recursive), and while Marking is set a method lookup
+	    takes no class lock and adds nothing to the cache.  Marking
+	    functions must not allocate.  */
 	ENTERCRITICALSECTION(MCL_CS);
+	ENTERCRITICALSECTION(MC_CS);
 	ENTERCRITICALSECTION(GMR_CS);
 #ifndef	SEGMENTED_MEMORY
 	ENTERCRITICALSECTION(PTR_CS);
@@ -2710,6 +2732,7 @@ cmeth	objrtn	Dynace_cm_gGC(object self)
 		LEAVECRITICALSECTION(PTR_CS);
 #endif
 		LEAVECRITICALSECTION(GMR_CS);
+		LEAVECRITICALSECTION(MC_CS);
 		LEAVECRITICALSECTION(MCL_CS);
 		GC_running = 0;
 		ENABLE_THREADER;
@@ -2717,6 +2740,7 @@ cmeth	objrtn	Dynace_cm_gGC(object self)
 		gError(Dynace_c, "\nDynace: gGC can't locate another thread's stack.\n");
 	}
 	stop_world();
+	Marking = 1;
 #endif
 
 #if	0  &&  defined(WIN32)
@@ -2923,6 +2947,7 @@ cmeth	objrtn	Dynace_cm_gGC(object self)
 #endif
 	doom_unmarked();
 #ifdef	STOP_THE_WORLD
+	Marking = 0;
 	start_world();
 	LEAVECRITICALSECTION(THR_CS);
 #endif
@@ -2930,6 +2955,7 @@ cmeth	objrtn	Dynace_cm_gGC(object self)
 	LEAVECRITICALSECTION(PTR_CS);
 #endif
 	LEAVECRITICALSECTION(GMR_CS);
+	LEAVECRITICALSECTION(MC_CS);
 	LEAVECRITICALSECTION(MCL_CS);
 	dispose_doomed();
 #endif  /*  !BOEHM_GC  */
