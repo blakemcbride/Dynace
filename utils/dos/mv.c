@@ -85,7 +85,7 @@ char	*argv[];
 				zero = 1;
 				break;
 			default:
-				fprintf(stderr, "mv:  Unknown flag %c\n", argv[i][r]);
+				fprintf(stderr, "mv:  Unknown flag %c\n", argv[1][r]);
 				usage();
 				break;
 			}

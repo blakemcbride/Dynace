@@ -79,7 +79,7 @@ main()
 			break;
 		case '%':		/*  modulo  */
 			op2 = pop();
-			if (op2	!= 0.0)
+			if ((int) op2 != 0)	/*  the divisor is (int) op2: 0.5 is 0  */
 				push((double) ((int) pop() % (int) op2));
 			else
 				printf("zero divisor popped\n");
@@ -136,14 +136,18 @@ main()
 			pop();
 			break;
 		case 'q':		/* quit	 */
-			exit();
+			exit(0);
 			break;
 		case 'r':		/* recall storage  */
 			type = getchar();
+			if (type == EOF)
+				exit(0);
 			push(storage[type]);
 			break;
 		case 's':		/* save	storage	 */
 			type = getchar();
+			if (type == EOF)
+				exit(0);
 			storage[type] =	pop();
 			break;
 		case 't':		/* total all elements  */

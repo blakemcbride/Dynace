@@ -151,7 +151,7 @@ FILE	*fp;
 int	n;
 {
 	int	x;
-	char	buf[NUMBUF], *t;
+	char	buf[NUMBUF], *t = NULL;	/*  NULL when n < 1  */
 	
 	rewind(fp);
 	for (x=0 ; x < n  &&  (t=fgets(buf, NUMBUF, fp)) ; ++x);
