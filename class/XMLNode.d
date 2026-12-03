@@ -1122,7 +1122,9 @@ private	imeth	dump_attribute_value(object self, object fp)
 }
 					 
 /*  Iterative so that deeply nested trees cannot overflow the stack.
-    stk holds the ancestors whose children are being dumped.  */
+    stk holds the ancestors whose children are being dumped.  next says
+    whether to go on to the siblings of the starting node; below it, all
+    the children are always dumped (sp is then non-zero).  */
 
 private	imeth	void	dump_xml(int lvl, object fp, int next)
 {
@@ -1137,7 +1139,7 @@ private	imeth	void	dump_xml(int lvl, object fp, int next)
 			iv = ivPtr(self);
 			if (iType == ELEMENT_NODE  &&  iClosed  &&  !iSelfClosing)
 				vPrintf(fp, "</%s>", iName);
-			self = next ? iNextNode : NULL;
+			self = next  ||  sp ? iNextNode : NULL;
 			continue;
 		}
 		iv = ivPtr(self);
@@ -1187,7 +1189,7 @@ private	imeth	void	dump_xml(int lvl, object fp, int next)
 			vPrintf(fp, "<?%s %s?>", iName, iValue);
 		else if (iType == ATTRIBUTE_NODE)
 			vPrintf(fp, "%s='%s'", iName, iValue);
-		self = next ? iNextNode : NULL;
+		self = next  ||  sp ? iNextNode : NULL;
 	}
 	if (stk)
 		free(stk);
