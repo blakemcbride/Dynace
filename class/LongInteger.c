@@ -67,11 +67,11 @@ cmeth objrtn LongInteger_cm_gNewWithLong(object self, long val)
 
 imeth int LongInteger_im_gHash(object self)
 { LongInteger_iv_t *iv = GetIVs(LongInteger, self);
-	double t; 
 
-	t = .6125423371 * (unsigned long) iv->iVal; 
-	t = t < 0.0 ? -t : t; 
-	return (int) (BIG_INT * (t - floor(t))); 
+
+	uint64_t h = (uint64_t)(int64_t) iv->iVal * (uint64_t) 0x9E3779B97F4A7C15; 
+
+	return (int) ((h >> 32) % (unsigned long) BIG_INT); 
 } 
 
 imeth int LongInteger_im_gCompare(object self, object obj)
