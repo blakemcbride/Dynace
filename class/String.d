@@ -731,9 +731,14 @@ imeth	vBuild(char *f, ...)
 	
 	/*  Build string  */
 
+	/*  An argument pointing into the original buffer is read (and measured)
+	    in the copy: the buffer itself may already be overwritten.  */
 #define	GET_ARG(o, n)	if (save  &&  (o) == self)  {		\
 				str = save;			\
 				len = oldLen;			\
+			}  else if (save  &&  IN_OLD((char *) (o)))  {	\
+				str = save + ((char *) (o) - oldStr);	\
+				len = (int) strlen(str);	\
 			}  else  {				\
 				len = get_string((o), &str, fun, (n));	\
 				if (save  &&  IN_OLD(str))	\

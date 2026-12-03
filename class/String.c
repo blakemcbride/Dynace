@@ -760,8 +760,8 @@ imeth objrtn String_im_vBuild(object self, char *f, va_list _rest_)
 		SETSIZE(GROWTH(tlen + 1)); 
 		iv->iStr = (char *) MA_realloc(iv->iStr, iv->iSize); 
 	} 
-#line 741 "String.d"
-#define GET_ARG(o, n) if (save && (o) == self) { str = save; len = oldLen; } else { len = get_string((o), &str, fun, (n)); if (save && IN_OLD(str)) str = save + (str - oldStr); } 
+#line 746 "String.d"
+#define GET_ARG(o, n) if (save && (o) == self) { str = save; len = oldLen; } else if (save && IN_OLD((char *) (o))) { str = save + ((char *) (o) - oldStr); len = (int) strlen(str); } else { len = get_string((o), &str, fun, (n)); if (save && IN_OLD(str)) str = save + (str - oldStr); } 
 	pbuf = iv->iStr; 
 	if (f) { 
 		GET_ARG((object) f, 2); 
@@ -801,7 +801,7 @@ static	objrtn	String_ifm_vBuild(object self, char *f, ...)
 
 
 
-#line 767 "String.d"
+#line 772 "String.d"
 cmeth objrtn String_cm_vBuild(object self, char *f, va_list _rest_)
 { 
 	object obj; 
@@ -864,7 +864,7 @@ static	objrtn	String_cfm_vBuild(object self, char *f, ...)
 }
 
 
-#line 816 "String.d"
+#line 821 "String.d"
 static int get_string(object obj, char **str, char *fun, int argn) 
 { 
 	ivType *iv2; 
