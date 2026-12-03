@@ -300,10 +300,12 @@ LOCAL	void	start_world(void);
 
 /*  storage statistic variables  */
 
-static	long	MBU = 0L;		/*  max bytes used by objects after GC	*/
-static	long	GBA = -1L;		/*  garbage buffer area		        */
-static	long	CMU = 0L;		/*  current memory usage by objects     */
-static	long	MSU = 0L;		/*  maximum storage used by objects     */
+/*  Byte counts are long long because long is 32 bits on Win64; the
+    methods that report them return a long, so they saturate at LONG_MAX.  */
+static	long long	MBU = 0;	/*  max bytes used by objects after GC	*/
+static	long long	GBA = -1;	/*  garbage buffer area		        */
+static	long long	CMU = 0;	/*  current memory usage by objects     */
+static	long long	MSU = 0;	/*  maximum storage used by objects     */
 static	long	NGC = 0L;		/*  number of garbage collections	*/
 
 #define cache_entry(g, c)		g + c
@@ -987,7 +989,7 @@ imeth	objrtn	Behavior_im_gNew(object self)
 	add_ptr((char *) instance, cv->effective_iv_size);
 #endif
 #else
-	if (!cv->fl  &&  GBA > 0L  &&  CMU > MBU + GBA)  {
+	if (!cv->fl  &&  GBA > 0  &&  CMU > MBU + GBA)  {
 		/*  The GC takes GC_CS and its sweep takes other classes' locks,
 		    so holding ours across it could deadlock with another thread.  */
 		LEAVECRITICALSECTION(cv->cs);
@@ -2674,13 +2676,13 @@ LOCAL	void	get_mem_stats(void)
 	object	c;
 	Behavior_iv_t	*cv;
 	int	is;
-	long	m = 0L;
+	long long	m = 0;
 
 	ENTERCRITICALSECTION(MCL_CS);
 	for (c=MCL ; c ; c=cv->next)  {
 		cv = SCIV(c);
 		is = cv->effective_iv_size;
-		m += cv->ni * is;
+		m += (long long) cv->ni * is;
 	}
 	LEAVECRITICALSECTION(MCL_CS);
 	if (m > MBU)
@@ -3030,22 +3032,27 @@ cmeth	void	*Dynace_cm_gChangeRegisteredMemory(object self, void *pp, void *beg, 
 	return (void *) p;
 }
 
+LOCAL	long	saturate(long long v)
+{
+	return v > LONG_MAX ? LONG_MAX : (long) v;
+}
+
 cmeth	long	Dynace_cm_gMaxAfterGC(object self)
 {
 	USE(self);
-	return MBU ? MBU : CMU;
+	return saturate(MBU ? MBU : CMU);
 }
 
 cmeth	long	Dynace_cm_gMaxMemUsed(object self)
 {
 	USE(self);
-	return MSU;
+	return saturate(MSU);
 }
 
 cmeth	long	Dynace_cm_gCurMemUsed(object self)
 {
 	USE(self);
-	return CMU;
+	return saturate(CMU);
 }
 
 cmeth	long	Dynace_cm_gNumbGC(object self)
