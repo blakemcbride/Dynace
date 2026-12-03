@@ -60,6 +60,7 @@ defclass  Thread  {
 	struct _Thread_iv_t *iNext, *iPrev;/*  thread queue		*/
 	object		iSema;		/*  semaphore waiting for	*/
 	int		iNo_switch;	/*  saved _no_context_switch while not running */
+	char		*iFrame_top;	/*  above its own frames (handler search) */
 /*	void		*iKmrp;		/*  kernel memory range pointer */
 
  class:
@@ -451,13 +452,17 @@ cmeth	gNewThread, <vNew> (object self, char *name, ifun fun, int priority, void 
 	return obj;
 }
 
-/*  The frames above cTs_stkpos belong to the thread that started the threader
-    but are shared by every thread's stack, so the exception handler search of
-    any other thread stops there.  */
+/*  Every other thread starts in _start_thread, called from the frame of the
+    function that called StartThreader, and on its first run that frame (in
+    part above cTs_stkpos, in part copied below it) still holds the starter's
+    data, including any handler it had set up.  So the exception handler
+    search of any other thread stops above _start_thread's frame.  */
 
 static	char	*handler_top(void)
 {
-	return cCt  &&  cCt != Starter ? cTs_stkpos : NULL;
+	if (!cCt  ||  cCt == Starter)
+		return NULL;
+	return cCt->iFrame_top ? cCt->iFrame_top : cTs_stkpos;
 }
 
 void	_start_threader(char *stkpos)
@@ -485,6 +490,9 @@ void	_start_threader(char *stkpos)
 
 void	_start_thread(void)
 {
+	volatile char	frame;		/*  the thread's own frames are below  */
+
+	cCt->iFrame_top = (char *) &frame;
 	cCt->iState = RUNNING_THREAD;
 	_tick_count = NTICKS;
 	cCt->iRtnVal = (*cCt->iFun)(cCt->iArg);

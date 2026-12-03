@@ -82,10 +82,11 @@ typedef struct  _Thread_iv_t  {
 	struct _Thread_iv_t * iNext , * iPrev;
 	object iSema;
 	int iNo_switch;
+	char * iFrame_top;
 }	Thread_iv_t;
 
 
-#line 89 "Thread.c"
+#line 90 "Thread.c"
 typedef struct  _Thread_cv_t  {
 	char * cTs_stkpos;
 	PQ cMpq;
@@ -101,7 +102,7 @@ typedef struct  _Thread_cv_t  {
 static	Thread_cv_t	*Thread_cv;
 
 
-#line 86 "Thread.d"
+#line 87 "Thread.d"
 struct _priority_queue { 
 	int priority; 
 	ivType *thread; 
@@ -120,21 +121,21 @@ struct _priority_queue {
 #endif 
 
 
-#line 102 "Thread.d"
+#line 103 "Thread.d"
 #endif 
 
 
-#line 103 "Thread.d"
+#line 104 "Thread.d"
 #else 
 
 
-#line 104 "Thread.d"
+#line 105 "Thread.d"
 int getch(void); 
 int kbhit(void); 
 #endif 
 
 
-#line 110 "Thread.d"
+#line 111 "Thread.d"
 jmp_buf _t_start; 
 
 static ivType *Starter; 
@@ -160,19 +161,19 @@ static void del_tnr(ivType *t);
 #else 
 
 
-#line 143 "Thread.d"
+#line 144 "Thread.d"
 #define NEXT_THREAD if (Thread_cv->cCpq) Thread_cv->cCpq->thread = Thread_cv->cCpq->thread->iNext; if (Thread_cv->cGkt && (!Thread_cv->cMpq || kbhit())) { Release(Thread_cv->cGkt->iObj, 0); Thread_cv->cGkt = NULL; } if (!(Thread_cv->cCpq = Thread_cv->cMpq)) no_ready_threads(); Thread_cv->cCt = Thread_cv->cCpq->thread 
 
-#line 149 "Thread.d"
+#line 150 "Thread.d"
 #define add_tnr(t) if (t->iNext = Thread_cv->cTnr) Thread_cv->cTnr->iPrev = t; t->iPrev = NULL; Thread_cv->cTnr = t 
 
-#line 157 "Thread.d"
+#line 158 "Thread.d"
 #define del_tnr(t) if (t->iPrev) t->iPrev->iNext = t->iNext; else Thread_cv->cTnr = t->iNext; if (t->iNext) t->iNext->iPrev = t->iPrev 
 
 #endif 
 
 
-#line 161 "Thread.d"
+#line 162 "Thread.d"
 extern void _start_timer(void); 
 
 
@@ -206,7 +207,7 @@ static void next_thread(void)
 #endif 
 
 
-#line 196 "Thread.d"
+#line 197 "Thread.d"
 static void no_ready_threads(void) 
 { 
 	ivType *t; 
@@ -314,7 +315,7 @@ static void del_tnr(ivType *t)
 #endif 
 
 
-#line 302 "Thread.d"
+#line 303 "Thread.d"
 PMETHOD objrtn Kill(object self, int rtn)
 { Thread_iv_t *iv = GetIVs(Thread, self);
 	if (iv->iState == DONE_THREAD) 
@@ -350,7 +351,7 @@ PMETHOD objrtn Kill(object self, int rtn)
 	} 
 #endif 
 
-#line 336 "Thread.d"
+#line 337 "Thread.d"
 		ENABLE_THREADER; 
 	if (Thread_cv->cCt == iv) { 
 		Thread_cv->cCt = NULL; 
@@ -396,7 +397,7 @@ PMETHOD objrtn Dispose(object self)
 	} 
 #endif 
 
-#line 380 "Thread.d"
+#line 381 "Thread.d"
 		if (iv == Starter) 
 		Starter = NULL; 
 	gRemoveStr(Thread_cv->cThreads, iv->iName); 
@@ -471,10 +472,12 @@ cmeth objrtn Thread_cm_gNewThread(object self, char *name, ifun fun, int priorit
 	return obj; 
 } 
 
-#line 458 "Thread.d"
+#line 461 "Thread.d"
 static char *handler_top(void) 
 { 
-	return Thread_cv->cCt && Thread_cv->cCt != Starter ? Thread_cv->cTs_stkpos : NULL; 
+	if (!Thread_cv->cCt || Thread_cv->cCt == Starter) 
+		return NULL; 
+	return Thread_cv->cCt->iFrame_top ? Thread_cv->cCt->iFrame_top : Thread_cv->cTs_stkpos; 
 } 
 
 void _start_threader(char *stkpos) 
@@ -502,6 +505,9 @@ void _start_threader(char *stkpos)
 
 void _start_thread(void) 
 { 
+	volatile char frame; 
+
+	Thread_cv->cCt->iFrame_top = (char *) &frame; 
 	Thread_cv->cCt->iState = RUNNING_THREAD; 
 	_tick_count = NTICKS; 
 	Thread_cv->cCt->iRtnVal = (*Thread_cv->cCt->iFun)(Thread_cv->cCt->iArg); 
@@ -546,44 +552,44 @@ PMETHOD objrtn Release(object self, int yld)
 	return self; 
 } 
 
-#line 536 "Thread.d"
+#line 544 "Thread.d"
 #define RTN(t) (*(jmp_buf *) (((uintptr_t) (t)->iRtnSpace + 15) & ~(uintptr_t) 15)) 
 
-#line 549 "Thread.d"
+#line 557 "Thread.d"
 #if defined(__has_attribute) 
 #if __has_attribute(no_sanitize_address) 
 #define NO_SANITIZE_ADDRESS __attribute__((no_sanitize_address)) 
 #endif 
 
 
-#line 553 "Thread.d"
+#line 561 "Thread.d"
 #endif 
 
 
-#line 554 "Thread.d"
+#line 562 "Thread.d"
 #ifndef NO_SANITIZE_ADDRESS 
 #define NO_SANITIZE_ADDRESS 
 #endif 
 
 
-#line 558 "Thread.d"
+#line 566 "Thread.d"
 #if defined(__has_feature) 
 #if __has_feature(address_sanitizer) 
 #define ASAN_BUILD 
 #endif 
 
 
-#line 562 "Thread.d"
+#line 570 "Thread.d"
 #endif 
 
 
-#line 563 "Thread.d"
+#line 571 "Thread.d"
 #ifdef __SANITIZE_ADDRESS__ 
 #define ASAN_BUILD 
 #endif 
 
 
-#line 567 "Thread.d"
+#line 575 "Thread.d"
 #ifdef ASAN_BUILD 
 NO_SANITIZE_ADDRESS 
 	static void stack_copy(char *to, char *from, intptr_t n) 
@@ -596,12 +602,12 @@ NO_SANITIZE_ADDRESS
 #else 
 
 
-#line 577 "Thread.d"
+#line 585 "Thread.d"
 #define stack_copy(to, from, n) memcpy((to), (from), (size_t)(n)) 
 #endif 
 
 
-#line 580 "Thread.d"
+#line 588 "Thread.d"
 static void stack_mark(char **p) 
 { 
 	void * volatile c; 
@@ -629,7 +635,7 @@ NO_SANITIZE_ADDRESS
 #endif 
 
 
-#line 605 "Thread.d"
+#line 613 "Thread.d"
 	stack_copy(t->iStack_location, t->iStack_buf, t->iStack_size); 
 	longjmp(RTN(t), 1); 
 } 
@@ -650,7 +656,7 @@ NO_SANITIZE_ADDRESS
 #endif 
 
 
-#line 623 "Thread.d"
+#line 631 "Thread.d"
 		(*stack_mark_fp)(&mark); 
 #ifdef sparc 
 
@@ -658,7 +664,7 @@ NO_SANITIZE_ADDRESS
 #endif 
 
 
-#line 628 "Thread.d"
+#line 636 "Thread.d"
 		Thread_cv->cCt->iNo_switch = _no_context_switch; 
 		Thread_cv->cCt->iStack_location = mark; 
 		if ((Thread_cv->cCt->iStack_size = Thread_cv->cTs_stkpos - Thread_cv->cCt->iStack_location) < 0) 
@@ -676,7 +682,7 @@ NO_SANITIZE_ADDRESS
 #endif 
 
 
-#line 643 "Thread.d"
+#line 651 "Thread.d"
 			stack_copy(Thread_cv->cCt->iStack_buf, Thread_cv->cCt->iStack_location, Thread_cv->cCt->iStack_size); 
 		} 
 
@@ -732,7 +738,7 @@ cmeth objrtn Thread_cm_gFindStr(object self, char *name)
 #endif 
 
 
-#line 696 "Thread.d"
+#line 704 "Thread.d"
 } 
 
 imeth int Thread_im_gIntValue(object self)
@@ -984,7 +990,7 @@ int getch(void)
 #else 
 
 
-#line 946 "Thread.d"
+#line 954 "Thread.d"
 #include <sys/select.h> 
 #include <unistd.h> 
 #include <errno.h> 
@@ -1002,7 +1008,7 @@ int kbhit(void)
 	return select(STDIN_FILENO + 1, &fds, NULL, NULL, &tv) > 0; 
 } 
 
-#line 968 "Thread.d"
+#line 976 "Thread.d"
 int getch(void) 
 { 
 	unsigned char c; 
@@ -1015,11 +1021,11 @@ int getch(void)
 #endif 
 
 
-#line 979 "Thread.d"
+#line 987 "Thread.d"
 #endif 
 
 
-#line 981 "Thread.d"
+#line 989 "Thread.d"
 imeth objrtn Thread_im_gCopy(object self)
 { 
 	return gShouldNotImplement(self, "Copy/DeepCopy"); 
@@ -1037,7 +1043,7 @@ static void init_class(void)
 	gMarkingMethod(CLASS, (ofun) MarkThreadStacks); 
 } 
 
-#line 1041 "Thread.c"
+#line 1047 "Thread.c"
 
 objrtn	Thread_initialize(void)
 {
