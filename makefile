@@ -51,7 +51,7 @@ ifeq ($(CC),$(HCC))  # keep host dpp if we are cross compiling
 	rm -f bin/delcr.exe
 	rm -f bin/addcr
 endif
-	rm -rf lib/dynace.a lib/wds.a lib/dynlcm.lib lib/dynm32.pdb
+	rm -rf lib/dynace.a lib/wds.a lib/dynlcm.lib lib/dynm32.pdb lib/buildopts
 ship-unix : realclean
 	find . -name '*.exe' -exec rm \{\} \;
 setup.unx :

@@ -1,4 +1,8 @@
 
+# The directory holding this file, as the including makefile sees it
+# ("./" or "../"); taken before any other file is included.
+TOPDIR := $(dir $(lastword $(MAKEFILE_LIST)))
+
 ifdef DEBUG
 OPT = -g
 else
@@ -78,5 +82,20 @@ endif
 
 DPPOPTS += $(STRAT)
 GFLAGS = $(CFLAGS) -Wno-return-type -fPIC
+
+# Every object depends on OPTSTAMP, which holds the build options.  It is
+# rewritten (and so dated now) only when they change, so building with a
+# different DEBUG, NATIVE_THREADS, BOEHM_GC, THIRTYTWOBIT, ASAN, CC, ...
+# rebuilds the objects.  A new stamp is dated in the past, so that it
+# doesn't rebuild what is already there.
+OPTSTAMP := $(TOPDIR)lib/buildopts
+BUILDOPTS := $(CC) $(CFLAGS) $(LDFLAGS) $(DPPOPTS) $(GC)
+_OPTSTAMP := $(shell mkdir -p $(TOPDIR)lib; \
+	if [ ! -f $(OPTSTAMP) ]; then \
+		echo '$(BUILDOPTS)' > $(OPTSTAMP); touch -t 200001010000 $(OPTSTAMP); \
+	elif [ "`cat $(OPTSTAMP)`" != '$(BUILDOPTS)' ]; then \
+		echo '$(BUILDOPTS)' > $(OPTSTAMP); \
+	fi)
+
 %.c: %.d
 	$(DPP) $(DPPOPTS) -p $<

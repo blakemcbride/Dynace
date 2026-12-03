@@ -48,8 +48,10 @@ String.o Array.o : memalloc.h
 
 Array.o : array2.h
 
-Array.o CharacterArray.o  ShortArray.o UnsignedShortArray.o LongArray.o FloatArray.o \
+Array.o CharacterArray.o  ShortArray.o UnsignedShortArray.o IntegerArray.o LongArray.o FloatArray.o \
 	DoubleFloatArray.o BitArray.o ObjectArray.o PointerArray.o: array1.h
+
+$(OBJ) : $(OPTSTAMP) $(INCDIR)/dynl.h
 
 memalloc.c : memalloc.d
 	cp memalloc.d memalloc.c

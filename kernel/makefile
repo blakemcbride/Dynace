@@ -28,6 +28,8 @@ $(LIBDIR)/dynace.a :  $(OBJ) $(JUMPTO)
 jumpto.o : jumpto/jumpto.s
 	$(CC) -c $<
 
+$(OBJ) : $(OPTSTAMP) $(INCDIR)/dynl.h
+
 
 kernel.o : kernels.h Object.iv Behavior.iv Method.iv GenericFunction.iv
 

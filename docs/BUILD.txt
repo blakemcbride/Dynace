@@ -206,6 +206,14 @@ To build with native thread support, add "NATIVE_THREADS=1" to the make lines.
 For example:
 
 	make NATIVE_THREADS=1
+
+Changing a compiler option (NATIVE_THREADS, DEBUG, BOEHM_GC, THIRTYTWOBIT,
+ASAN, CC) rebuilds the library on the next make; the options of the last
+build are kept in lib/buildopts.  Applications must be compiled with the same
+options (for example -DNATIVE_THREADS) and rebuilt too.  The dpp options
+(STRAT, FASTWIDE, INLINE, OVERLOADS) change generics.h and the generated .c
+files, so they need "make newgens" with the option first, as shown for STRAT
+below.
 	
 What this does is make the Dynace kernel and classes thread safe.  Once this
 is done, you would use the environment-supplied method of creating and using

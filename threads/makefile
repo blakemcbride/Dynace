@@ -21,6 +21,8 @@ $(LIBDIR)/dynace.a :  $(OBJ)
 		ranlib $@;\
 	fi
 
+$(OBJ) : $(OPTSTAMP) $(INCDIR)/dynl.h
+
 # Turn off optimization to compensate for some sort of bug in GCC 5.4.0
 Thread.o : Thread.c
 	$(CC) -c $(CFLAGS) -O0 $<

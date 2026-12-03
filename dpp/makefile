@@ -34,6 +34,10 @@ generics.c : generics.h
 generics.o : generics.c 
 	$(CC) $(GFLAGS) -c $<
 
+$(OBJS) generics.o : $(OPTSTAMP) $(INCDIR)/dynl.h
+
+$(OBJS) : dpp.h
+
 generics.1 newgens:
 	-rm -f generics.*
 	$(DPP) $(DPPOPTS) -g $(INCDIR)/generics.h -p $(CLASSES) -h

@@ -3,7 +3,7 @@ include ../makefile.inc
 
 #  When building with WINE you must compile generics.c with gcc and not winegcc!
 
-curlib : $(INCDIR)/generics.h
+curlib : $(INCDIR)/generics.h $(INCDIR)/dynl.h $(OPTSTAMP)
 	-rm -f generics.h
 	$(DPP) $(DPPOPTS) -g $(INCDIR)/generics.h -c -h
 	$(CC) -c $(GFLAGS) generics.c
