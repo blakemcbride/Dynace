@@ -59,6 +59,11 @@ curlib.cm : $(OBJ)
 
 $(INCDIR)\generics.h : $(CLASSES)
 	$(DPP) $(STRAT) -C -g $(INCDIR)\generics.h -t $(INCDIR)\generics.h -h $(INCDIR)\generics.h -p $(CLASSES)
+	copy /Y memalloc.d memalloc.c
+
+#  memalloc.d is plain C (no class): it is copied, as on Unix, not run through dpp
+memalloc.c : memalloc.d
+	copy /Y memalloc.d memalloc.c
 
 dict.obj set.obj setseq.obj strdict.obj intdict.obj : set1.h
 
@@ -71,6 +76,7 @@ array.obj charary.obj  shortary.obj ushrtary.obj longary.obj floatary.obj \
 
 newgens:
 	$(DPP) $(STRAT) -C -g $(INCDIR)/generics.h -p *.d -h $(INCDIR)\generics.h
+	copy /Y memalloc.d memalloc.c
 
 makegens:
 	$(DPP) $(STRAT) -C -g $(INCDIR)/generics.h -s *.d -h $(INCDIR)\generics.h

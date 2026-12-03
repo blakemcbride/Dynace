@@ -21,7 +21,7 @@ CLASSES = LinkList.d Link.d LinkValue.d LinkObject.d ShortInteger.d Association.
 #    4. Type:  make newgens
 #    5. Type:  make
 
-WINCLASSES = FindFile.d memalloc.d MimeBodyPart.d MultipartMime.d
+WINCLASSES = FindFile.d MimeBodyPart.d MultipartMime.d
 
 OBJ = $(CLASSES:.d=.o) memalloc.o
 
