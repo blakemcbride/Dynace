@@ -1444,6 +1444,29 @@ PMETHOD int pNameMatch(object self, char *name)
 	return iv->iType == ELEMENT_NODE && name && (*name == '*' || !strcmp(iv->iName, name)); 
 } 
 
+
+
+
+PMETHOD int child_text_ne(object self, char *name, char *txt)
+{ XMLNode_iv_t *iv = GetIVs(XMLNode, self);
+	object n, child; 
+	ivType *niv, *civ; 
+
+	for (n=iv->iFirstChild ; n ; n=niv->iNextNode) { 
+		niv = ivPtr(n); 
+		if (niv->iType != ELEMENT_NODE || *name != '*' && strcmp(niv->iName, name)) 
+			continue; 
+		for (child=niv->iFirstChild ; child ; child=civ->iNextNode) { 
+			civ = ivPtr(child); 
+			if (civ->iType == TEXT_NODE && !civ->iAllSpace && !strcmp(civ->iValue, txt)) 
+				break; 
+		} 
+		if (!child) 
+			return 1; 
+	} 
+	return 0; 
+} 
+
 PMETHOD int pValidNode(object self, char *name, int sub_type, char *sub_val, int index, int sub_index, int sub_op, char *sub_attr)
 { 
 	if (!pNameMatch(self, name)) 
@@ -1467,6 +1490,8 @@ PMETHOD int pValidNode(object self, char *name, int sub_type, char *sub_val, int
 		case SUB_CHILD: 
 		return !!gFindChildNode(self, sub_attr); 
 		case SUB_CHILDTEXT: 
+		if (sub_op == OPR_NE) 
+			return child_text_ne(self, sub_attr, sub_val); 
 		return !!gFindChildNodeWithText(self, sub_attr, sub_val); 
 	} 
 	return 1; 
@@ -1608,7 +1633,7 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 } 
 
 
-#line 1629 "XMLNode.d"
+#line 1654 "XMLNode.d"
 PMETHOD objrtn pXPath(object self, char *path)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	char name[128], *p, sub_attr[128], sub_val[128]; 
@@ -1916,7 +1941,7 @@ main(int argc, char *argv[])
 #else 
 
 
-#line 1934 "XMLNode.d"
+#line 1959 "XMLNode.d"
 	dom = gNewDocument(XMLNode); 
 	gAppendChild(dom, res=gCreateElement(XMLNode, "FatCat")); 
 	gSetAttribute(res, "COLOR", "Red"); 
@@ -1925,14 +1950,14 @@ main(int argc, char *argv[])
 #endif 
 
 
-#line 1940 "XMLNode.d"
+#line 1965 "XMLNode.d"
 	return 0; 
 } 
 
 #endif 
 
 
-#line 1936 "XMLNode.c"
+#line 1961 "XMLNode.c"
 
 objrtn	XMLNode_initialize(void)
 {

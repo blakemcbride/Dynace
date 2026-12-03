@@ -1437,6 +1437,29 @@ private	imeth	int	pNameMatch(char *name)
 	return iType == ELEMENT_NODE  &&  name  &&  (*name == '*'  ||  !strcmp(iName, name));
 }
 
+/*  [name!='txt']: is there a child element called name whose text isn't
+    txt (the opposite of the match gFindChildNodeWithText makes)?  */
+
+private	imeth	int	child_text_ne(char *name, char *txt)
+{
+	object	n, child;
+	ivType	*niv, *civ;
+
+	for (n=iFirstChild ; n ; n=niv->iNextNode) {
+		niv = ivPtr(n);
+		if (niv->iType != ELEMENT_NODE  ||  *name != '*'  &&  strcmp(niv->iName, name))
+			continue;
+		for (child=niv->iFirstChild ; child ; child=civ->iNextNode) {
+			civ = ivPtr(child);
+			if (civ->iType == TEXT_NODE  &&  !civ->iAllSpace  &&  !strcmp(civ->iValue, txt))
+				break;
+		}
+		if (!child)
+			return 1;
+	}
+	return 0;
+}
+
 private	imeth	int	pValidNode(char *name, int sub_type, char *sub_val, int index, int sub_index, int sub_op, char *sub_attr)
 {
 	if (!pNameMatch(self, name))
@@ -1460,6 +1483,8 @@ private	imeth	int	pValidNode(char *name, int sub_type, char *sub_val, int index,
 	case SUB_CHILD:
 		return !!gFindChildNode(self, sub_attr);
 	case SUB_CHILDTEXT:
+		if (sub_op == OPR_NE)
+			return child_text_ne(self, sub_attr, sub_val);
 		return !!gFindChildNodeWithText(self, sub_attr, sub_val);
 	}
 	return 1;
