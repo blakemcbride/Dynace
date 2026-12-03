@@ -796,6 +796,8 @@ cmeth objrtn XMLNode_cm_gCreateAttribute(object self, char *name, char *value)
 	ivType *iv = ivPtr(node); 
 	iv->iType = ATTRIBUTE_NODE; 
 	iv->iName = strsave(name); 
+	if (!value) 
+		value = ""; 
 	iv->iValue = strsave(value); 
 	iv->iQuote = '\''; 
 	if (value) 
@@ -907,6 +909,8 @@ imeth objrtn XMLNode_im_gSetNodeName(object self, char *txt)
 
 imeth objrtn XMLNode_im_gSetNodeValue(object self, char *txt)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
+	if (!txt) 
+		txt = ""; 
 	if (iv->iValue) 
 		free(iv->iValue); 
 	iv->iValue = strsave(txt); 
@@ -921,7 +925,7 @@ imeth objrtn XMLNode_im_gSetNodeValue(object self, char *txt)
 	return self; 
 } 
 
-#line 922 "XMLNode.d"
+#line 926 "XMLNode.d"
 static int char_ref(char *name, char *out) 
 { 
 	unsigned long v = 0; 
@@ -1101,7 +1105,7 @@ static void dump_value(object fp, char *p)
 	} 
 } 
 
-#line 1106 "XMLNode.d"
+#line 1110 "XMLNode.d"
 static void dump_guarded(object fp, char *p, int type) 
 { 
 	char prev = '\0'; 
@@ -1150,7 +1154,7 @@ PMETHOD objrtn dump_attribute_value(object self, object fp)
 } 
 
 
-#line 1158 "XMLNode.d"
+#line 1162 "XMLNode.d"
 PMETHOD void dump_xml(object self, int lvl, object fp, int next)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	object *stk = NULL; 
@@ -1236,7 +1240,7 @@ static int isAllSpace(char *s)
 #endif 
 
 
-#line 1242 "XMLNode.d"
+#line 1246 "XMLNode.d"
 imeth char * XMLNode_im_gName(object self)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	return iv->iName; 
@@ -1657,7 +1661,7 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 } 
 
 
-#line 1687 "XMLNode.d"
+#line 1691 "XMLNode.d"
 PMETHOD objrtn pXPath(object self, char *path)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	char name[128], *p, sub_attr[128], sub_val[128]; 
@@ -1965,7 +1969,7 @@ main(int argc, char *argv[])
 #else 
 
 
-#line 1992 "XMLNode.d"
+#line 1996 "XMLNode.d"
 	dom = gNewDocument(XMLNode); 
 	gAppendChild(dom, res=gCreateElement(XMLNode, "FatCat")); 
 	gSetAttribute(res, "COLOR", "Red"); 
@@ -1974,14 +1978,14 @@ main(int argc, char *argv[])
 #endif 
 
 
-#line 1998 "XMLNode.d"
+#line 2002 "XMLNode.d"
 	return 0; 
 } 
 
 #endif 
 
 
-#line 1985 "XMLNode.c"
+#line 1989 "XMLNode.c"
 
 objrtn	XMLNode_initialize(void)
 {

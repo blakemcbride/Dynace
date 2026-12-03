@@ -790,6 +790,8 @@ cmeth	gCreateAttribute(char *name, char *value)
 	ivType	*iv = ivPtr(node);
 	iType = ATTRIBUTE_NODE;
 	iName = strsave(name);
+	if (!value)
+		value = "";	/*  an attribute always has a value  */
 	iValue = strsave(value);
 	iQuote = '\'';
 	if (value)
@@ -901,6 +903,8 @@ imeth	gSetNodeName(char *txt)
 
 imeth	gSetNodeValue(char *txt)
 {
+	if (!txt)
+		txt = "";	/*  the value is written out and scanned below  */
 	if (iValue)
 		free(iValue);
 	iValue = strsave(txt);
