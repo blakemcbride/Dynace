@@ -158,23 +158,65 @@ char	*from, *to;
 	strcpy(to, from);
 }
 
-/*  Move src to dst, deleting an existing dst (if replace) only when it is
-    what stopped the rename, so a move that can't be done (to another
-    drive, say) leaves dst alone.  DOS names have no case, so a name that
-    differs only in case is the same file and nothing is done.  (Other
-    spellings of the same path aren't recognized.)  */
+/*  A name for a temporary file in the directory of path, in buf (size
+    bytes); -1 if there is none.  */
+
+static	int	tmp_name(buf, size, path)
+char	*buf, *path;
+int	size;
+{
+	char	*t, *e = path;
+	unsigned	n;
+
+	for (t=path ; *t ; ++t)
+		if (*t == '/'  ||  *t == '\\'  ||  *t == ':')
+			e = t + 1;
+	if ((int) (e - path) + 13 > size)
+		return -1;
+	for (n=0 ; n < 10000 ; n++)  {
+		sprintf(buf, "%.*s_MV%05u.TMP", (int) (e - path), path, n);
+		if (access(buf, 0))
+			return 0;
+	}
+	return -1;
+}
+
+/*  Move src to dst.  DOS names have no case, so a name that differs only
+    in case is the same file and nothing is done.  An existing dst (if
+    replace) is renamed aside rather than deleted, and removed only after
+    the move: so a move that can't be done (to another drive, say) leaves
+    dst alone, and if src and dst are two spellings of one file (FOO and
+    .\FOO, say), src disappears with it, and it is put back instead of
+    deleted.  */
 
 static	int	move(src, dst, replace, force)
 char	*src, *dst;
 int	replace, force;
 {
+	char	tmp[160];
+
 	if (!stricmp(src, dst))
 		return 0;
 	if (!rename(src, dst))
 		return 0;
-	if (!replace  ||  errno != EACCES  ||  access(dst, 0)  ||  rm(dst, force))
+	if (!replace  ||  errno != EACCES  ||  access(dst, 0))
 		return -1;
-	return rename(src, dst);
+	if (!force  &&  access(dst, 2))	/*  read-only  */
+		return -1;
+	if (tmp_name(tmp, sizeof tmp, dst))
+		return -1;
+	if (rename(dst, tmp)  &&  (!force  ||  _dos_setfileattr(dst, _A_NORMAL)  ||  rename(dst, tmp)))
+		return -1;
+	if (access(src, 0))  {		/*  the same file  */
+		rename(tmp, dst);
+		return 0;
+	}
+	if (rename(src, dst))  {
+		rename(tmp, dst);
+		return -1;
+	}
+	rm(tmp, force);
+	return 0;
 }
 
 static	int	rm(f, force)
