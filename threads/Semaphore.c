@@ -169,15 +169,13 @@ imeth objrtn Semaphore_im_gDispose(object self)
 	return NULL; 
 } 
 
+
+#line 152 "Semaphore.d"
 imeth objrtn Semaphore_im_gGCDispose(object self)
 { Semaphore_iv_t *iv = GetIVs(Semaphore, self);
 	ivType *t, *p; 
 
 	INHIBIT_THREADER; 
-	if (iv->iWaiting_threads && gFirst(iv->iWaiting_threads)) { 
-		ENABLE_THREADER; 
-		return NULL; 
-	} 
 	if (iv->iName) 
 		free(iv->iName); 
 	for (p=NULL, t=Semaphore_cv->cMsl ; t ; p=t, t=t->iNext) 
@@ -245,7 +243,7 @@ imeth objrtn Semaphore_im_gCopy(object self)
 } 
 
 
-#line 249 "Semaphore.c"
+#line 247 "Semaphore.c"
 
 objrtn	Semaphore_initialize(void)
 {

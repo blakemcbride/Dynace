@@ -144,15 +144,16 @@ imeth	object	gDispose, gDeepDispose (object self)
 	return NULL;
 }
 
+/*  A semaphore with waiting threads can't be garbage, since each waiter
+    (reachable through the Thread class) refers to it in iSema.  Its waiting
+    list may already have been disposed by this same collection, so it must
+    not be used here.  */
+
 imeth	object	gGCDispose(object self)
 {
 	ivType	*t, *p;
 	
 	INHIBIT_THREADER;
-	if (iWaiting_threads  &&  gFirst(iWaiting_threads))  {
-		ENABLE_THREADER;
-		return NULL;
-	}
 	if (iName)
 		free(iName);
 	for (p=NULL, t=cMsl ; t ; p=t, t=t->iNext)
