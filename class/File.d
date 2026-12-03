@@ -41,7 +41,7 @@
 #if	!defined(vms)  &&  !defined(__MWERKS__)
 #include <sys/stat.h>
 #endif
-#if	defined(sparc)  ||  defined(unix)
+#if	defined(sparc)  ||  defined(unix)  ||  defined(__APPLE__)
 #include <unistd.h>
 #endif
 #include <time.h>
@@ -70,8 +70,13 @@ defclass  File : Stream  {
 
 #if	defined(unix)  ||  defined(__APPLE__)  ||  defined(__minix) || defined(__HAIKU__)
 #define	MKDIR(d)	mkdir(d, 0777)
+#define	POSIX_PATHS
+#define	DIRSEP		"/"
+#define	TEMPMODE	"w+"
 #else
 #define	MKDIR(d)	mkdir(d)
+#define	DIRSEP		"\\"
+#define	TEMPMODE	"w+b"
 #endif
 
 cmeth	gNew()
@@ -133,20 +138,22 @@ cmeth	gOpenTempFile()
 			pp = getenv("TMP");
 			if (!pp)
 				pp = getenv("TEMP");
+#ifdef	POSIX_PATHS
+			if (!pp)
+				pp = getenv("TMPDIR");
+			if (!pp)
+				pp = "/tmp";
+#else
 			if (!pp)
 				pp = ".";
+#endif
 		}
 		if (strlen(pp) + strlen(cTempSubDir) + 3 > sizeof(tp))
 			gError(Object, "gOpenTempFile: temporary directory path too long");
 		strcpy(tp, pp);
 		len = strlen(tp);
-		if (len >= 1  &&  tp[len-1] != '\\'  &&  tp[len-1] != '/') {
-#ifdef unix
-			strcat(tp, "/");
-#else
-			strcat(tp, "\\");
-#endif
-		}
+		if (len >= 1  &&  tp[len-1] != '\\'  &&  tp[len-1] != '/')
+			strcat(tp, DIRSEP);
 		
 
 		//check for existence of top level name
@@ -155,11 +162,7 @@ cmeth	gOpenTempFile()
 
 			strcat(tp, cTempSubDir);
 			MKDIR(tp);
-#ifdef unix
-			strcat(tp, "/");
-#else
-			strcat(tp, "\\");
-#endif
+			strcat(tp, DIRSEP);
 		}
 
 
@@ -187,13 +190,8 @@ cmeth	gOpenTempFile()
 			sprintf(cTempFileDir, "%s%u", tp, (unsigned) ++cProcessID);
 		}
 	}
-#ifdef unix
-	sprintf(file, "%s/%u-%u.tmp", cTempFileDir, (unsigned) cProcessID, ++tfn);
-	obj = gOpenFile(self, file, "w+");
-#else
-	sprintf(file, "%s\\%u-%u.tmp", cTempFileDir, (unsigned) cProcessID, ++tfn);
-	obj = gOpenFile(self, file, "w+b");
-#endif
+	sprintf(file, "%s" DIRSEP "%u-%u.tmp", cTempFileDir, (unsigned) cProcessID, ++tfn);
+	obj = gOpenFile(self, file, TEMPMODE);
 	if (obj) {
 		cNumTempFiles++;
 		return set_temp(obj);

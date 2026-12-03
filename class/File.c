@@ -60,7 +60,7 @@
 
 
 #line 44 "File.d"
-#if defined(sparc) || defined(unix) 
+#if defined(sparc) || defined(unix) || defined(__APPLE__) 
 #include <unistd.h> 
 #endif 
 
@@ -113,15 +113,20 @@ static	File_cv_t	*File_cv;
 #line 71 "File.d"
 #if defined(unix) || defined(__APPLE__) || defined(__minix) || defined(__HAIKU__) 
 #define MKDIR(d) mkdir(d, 0777) 
+#define POSIX_PATHS 
+#define DIRSEP "/" 
+#define TEMPMODE "w+" 
 #else 
 
 
-#line 74 "File.d"
+#line 77 "File.d"
 #define MKDIR(d) mkdir(d) 
+#define DIRSEP "\\" 
+#define TEMPMODE "w+b" 
 #endif 
 
 
-#line 77 "File.d"
+#line 82 "File.d"
 cmeth objrtn File_cm_gNew(object self)
 { 
 	return gShouldNotImplement(self, "gNew"); 
@@ -181,26 +186,28 @@ cmeth objrtn File_cm_gOpenTempFile(object self)
 			pp = getenv("TMP"); 
 			if (!pp) 
 				pp = getenv("TEMP"); 
+#ifdef POSIX_PATHS 
+			if (!pp) 
+				pp = getenv("TMPDIR"); 
+			if (!pp) 
+				pp = "/tmp"; 
+#else 
+
+
+#line 147 "File.d"
 			if (!pp) 
 				pp = "."; 
+#endif 
+
+
+#line 150 "File.d"
 		} 
 		if (strlen(pp) + strlen(File_cv->cTempSubDir) + 3 > sizeof(tp)) 
 			gError(Object, "gOpenTempFile: temporary directory path too long"); 
 		strcpy(tp, pp); 
 		len = strlen(tp); 
-		if (len >= 1 && tp[len-1] != '\\' && tp[len-1] != '/') { 
-#ifdef unix 
-			strcat(tp, "/"); 
-#else 
-
-
-#line 147 "File.d"
-			strcat(tp, "\\"); 
-#endif 
-
-
-#line 149 "File.d"
-		} 
+		if (len >= 1 && tp[len-1] != '\\' && tp[len-1] != '/') 
+			strcat(tp, DIRSEP); 
 
 
 
@@ -209,17 +216,7 @@ cmeth objrtn File_cm_gOpenTempFile(object self)
 
 			strcat(tp, File_cv->cTempSubDir); 
 			MKDIR(tp); 
-#ifdef unix 
-			strcat(tp, "/"); 
-#else 
-
-
-#line 161 "File.d"
-			strcat(tp, "\\"); 
-#endif 
-
-
-#line 163 "File.d"
+			strcat(tp, DIRSEP); 
 		} 
 
 
@@ -229,12 +226,12 @@ cmeth objrtn File_cm_gOpenTempFile(object self)
 #else 
 
 
-#line 170 "File.d"
+#line 173 "File.d"
 		File_cv->cProcessID = time(NULL); 
 #endif 
 
 
-#line 181 "File.d"
+#line 184 "File.d"
 		sprintf(File_cv->cTempFileDir, "%s%u", tp, (unsigned) File_cv->cProcessID); 
 		while (MKDIR(File_cv->cTempFileDir)) { 
 			if (errno != EEXIST) { 
@@ -244,19 +241,8 @@ cmeth objrtn File_cm_gOpenTempFile(object self)
 			sprintf(File_cv->cTempFileDir, "%s%u", tp, (unsigned) ++File_cv->cProcessID); 
 		} 
 	} 
-#ifdef unix 
-	sprintf(file, "%s/%u-%u.tmp", File_cv->cTempFileDir, (unsigned) File_cv->cProcessID, ++tfn); 
-	obj = gOpenFile(self, file, "w+"); 
-#else 
-
-
-#line 194 "File.d"
-	sprintf(file, "%s\\%u-%u.tmp", File_cv->cTempFileDir, (unsigned) File_cv->cProcessID, ++tfn); 
-	obj = gOpenFile(self, file, "w+b"); 
-#endif 
-
-
-#line 197 "File.d"
+	sprintf(file, "%s" DIRSEP "%u-%u.tmp", File_cv->cTempFileDir, (unsigned) File_cv->cProcessID, ++tfn); 
+	obj = gOpenFile(self, file, TEMPMODE); 
 	if (obj) { 
 		File_cv->cNumTempFiles++; 
 		return set_temp(obj); 
@@ -351,7 +337,7 @@ imeth long File_im_gLength(object self)
 	return r ? -1L : sb.st_size; 
 #else 
 
-#line 290 "File.d"
+#line 288 "File.d"
 		long sav = ftell(iv->iFP); 
 	long len; 
 
@@ -361,7 +347,7 @@ imeth long File_im_gLength(object self)
 	return len; 
 #endif 
 
-#line 298 "File.d"
+#line 296 "File.d"
 	} 
 
 imeth char * File_im_gName(object self)
@@ -407,7 +393,7 @@ static void class_init(void)
 	File_cv->cProcessID = 0L; 
 } 
 
-#line 411 "File.c"
+#line 397 "File.c"
 
 objrtn	File_initialize(void)
 {
