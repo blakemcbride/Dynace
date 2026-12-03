@@ -95,11 +95,12 @@ typedef struct  _File_iv_t  {
 	object iName;
 	FILE * iFP;
 	int iTempFile;
+	char iTempPath [ 256 + 48 ];
 	int iFileAlreadyOpened;
 }	File_iv_t;
 
 
-#line 103 "File.c"
+#line 104 "File.c"
 typedef struct  _File_cv_t  {
 	unsigned int cNumTempFiles;
 	char cTempSubDir [ 32 ];
@@ -110,7 +111,7 @@ typedef struct  _File_cv_t  {
 static	File_cv_t	*File_cv;
 
 
-#line 71 "File.d"
+#line 72 "File.d"
 #if defined(unix) || defined(__APPLE__) || defined(__minix) || defined(__HAIKU__) 
 #define MKDIR(d) mkdir(d, 0777) 
 #define POSIX_PATHS 
@@ -119,14 +120,14 @@ static	File_cv_t	*File_cv;
 #else 
 
 
-#line 77 "File.d"
+#line 78 "File.d"
 #define MKDIR(d) mkdir(d) 
 #define DIRSEP "\\" 
 #define TEMPMODE "w+b" 
 #endif 
 
 
-#line 82 "File.d"
+#line 83 "File.d"
 cmeth objrtn File_cm_gNew(object self)
 { 
 	return gShouldNotImplement(self, "gNew"); 
@@ -165,8 +166,16 @@ cmeth objrtn File_cm_gOpenFile(object self, char *name, char *mode)
 	return File_initVars(oSuper(File_c, gNew, self)(self), name, fp); 
 } 
 
+
+
+
 PMETHOD objrtn set_temp(object self)
 { File_iv_t *iv = GetIVs(File, self);
+	char *name = gStringValue(iv->iName); 
+
+	if (strlen(name) >= sizeof(iv->iTempPath)) 
+		gError(Object, "gOpenTempFile: temporary file path too long"); 
+	strcpy(iv->iTempPath, name); 
 	iv->iTempFile = 1; 
 	return self; 
 } 
@@ -194,13 +203,13 @@ cmeth objrtn File_cm_gOpenTempFile(object self)
 #else 
 
 
-#line 147 "File.d"
+#line 156 "File.d"
 			if (!pp) 
 				pp = "."; 
 #endif 
 
 
-#line 150 "File.d"
+#line 159 "File.d"
 		} 
 		if (strlen(pp) + strlen(File_cv->cTempSubDir) + 3 > sizeof(tp)) 
 			gError(Object, "gOpenTempFile: temporary directory path too long"); 
@@ -226,12 +235,12 @@ cmeth objrtn File_cm_gOpenTempFile(object self)
 #else 
 
 
-#line 173 "File.d"
+#line 182 "File.d"
 		File_cv->cProcessID = time(NULL); 
 #endif 
 
 
-#line 184 "File.d"
+#line 193 "File.d"
 		sprintf(File_cv->cTempFileDir, "%s%u", tp, (unsigned) File_cv->cProcessID); 
 		while (MKDIR(File_cv->cTempFileDir)) { 
 			if (errno != EEXIST) { 
@@ -271,8 +280,8 @@ imeth objrtn File_im_gGCDispose(object self)
 { File_iv_t *iv = GetIVs(File, self);
 	if (!iv->iFileAlreadyOpened) 
 		fclose(iv->iFP); 
-	if (iv->iTempFile && IsObj(iv->iName)) 
-		unlinkTempFile(CLASS, gStringValue(iv->iName)); 
+	if (iv->iTempFile) 
+		unlinkTempFile(CLASS, iv->iTempPath); 
 	return oSuper(File_c, gDispose, self)(self); 
 } 
 
@@ -281,7 +290,7 @@ imeth objrtn File_im_gDispose(object self)
 	if (!iv->iFileAlreadyOpened) 
 		fclose(iv->iFP); 
 	if (iv->iTempFile) 
-		unlinkTempFile(CLASS, gStringValue(iv->iName)); 
+		unlinkTempFile(CLASS, iv->iTempPath); 
 	gDispose(iv->iName); 
 	return oSuper(File_c, gDispose, self)(self); 
 } 
@@ -337,7 +346,7 @@ imeth long File_im_gLength(object self)
 	return r ? -1L : sb.st_size; 
 #else 
 
-#line 288 "File.d"
+#line 297 "File.d"
 		long sav = ftell(iv->iFP); 
 	long len; 
 
@@ -347,7 +356,7 @@ imeth long File_im_gLength(object self)
 	return len; 
 #endif 
 
-#line 296 "File.d"
+#line 305 "File.d"
 	} 
 
 imeth char * File_im_gName(object self)
@@ -393,7 +402,7 @@ static void class_init(void)
 	File_cv->cProcessID = 0L; 
 } 
 
-#line 397 "File.c"
+#line 406 "File.c"
 
 objrtn	File_initialize(void)
 {

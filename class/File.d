@@ -58,6 +58,7 @@ defclass  File : Stream  {
 	iName;
 	FILE	*iFP;
 	int	iTempFile;
+	char	iTempPath[256+48];	/*  the temp file's path (see set_temp)  */
 	int	iFileAlreadyOpened;
  class:
 	unsigned int cNumTempFiles;
@@ -117,8 +118,16 @@ cmeth	gOpenFile, <vNew> (char *name, char *mode)
 	return File_initVars(gNew(super), name, fp);
 }
 
+/*  The path a temp file is unlinked by is kept in the File itself: the GC
+    may dispose iName before the File.  */
+
 private	imeth	set_temp()
 {
+	char	*name = gStringValue(iName);
+
+	if (strlen(name) >= sizeof(iTempPath))	/*  gOpenTempFile's paths fit  */
+		gError(Object, "gOpenTempFile: temporary file path too long");
+	strcpy(iTempPath, name);
 	iTempFile = 1;
 	return self;
 }
@@ -220,8 +229,8 @@ imeth	gGCDispose()
 {
 	if (!iFileAlreadyOpened)
 		fclose(iFP);
-	if (iTempFile  &&  IsObj(iName))
-		unlinkTempFile(CLASS, gStringValue(iName));
+	if (iTempFile)
+		unlinkTempFile(CLASS, iTempPath);
 	return gDispose(super);
 }
 
@@ -230,7 +239,7 @@ imeth	object	gDispose, gDeepDispose ()
 	if (!iFileAlreadyOpened)
 		fclose(iFP);
 	if (iTempFile)
-		unlinkTempFile(CLASS, gStringValue(iName));
+		unlinkTempFile(CLASS, iTempPath);
 	gDispose(iName);
 	return gDispose(super);
 }
