@@ -148,13 +148,17 @@ static object blocker(object *tp, unsigned long sn)
 	return t; 
 } 
 
-
-
+#line 104 "Pipe.d"
 static void release_blocker(object *tp, unsigned long sn) 
 { 
+	object t; 
+
 	INHIBIT_THREADER; 
-	if (blocker(tp, sn)) 
-		gRelease(*tp, 0); 
+	if (blocker(tp, sn)) { 
+		t = *tp; 
+		*tp = NULL; 
+		gRelease(t, 0); 
+	} 
 	ENABLE_THREADER; 
 } 
 
@@ -162,10 +166,13 @@ static void release_blocker(object *tp, unsigned long sn)
 
 static void hold_on(object *tp, unsigned long *snp) 
 { 
-	*tp = gFindStr(Thread, NULL); 
-	*snp = gObjectSerialNumber(*tp); 
-	gHold(*tp); 
-	*tp = NULL; 
+	object me = gFindStr(Thread, NULL); 
+
+	*tp = me; 
+	*snp = gObjectSerialNumber(me); 
+	gHold(me); 
+	if (*tp == me) 
+		*tp = NULL; 
 } 
 
 imeth int Pipe_im_gWrite(object self, char *buf, unsigned sz)
@@ -339,7 +346,7 @@ imeth long Pipe_im_gLength(object self)
 	} 
 #endif 
 
-#line 290 "Pipe.d"
+#line 300 "Pipe.d"
 		return (long)(iv->iWptr - iv->iRptr); 
 } 
 
@@ -353,7 +360,7 @@ imeth int Pipe_im_gRoom(object self)
 	} 
 #endif 
 
-#line 302 "Pipe.d"
+#line 312 "Pipe.d"
 		return (int)(iv->iBufsiz - (iv->iWptr - iv->iRptr)); 
 } 
 
@@ -416,7 +423,7 @@ imeth int Pipe_im_gEndOfStream(object self)
 } 
 
 
-#line 420 "Pipe.c"
+#line 427 "Pipe.c"
 
 objrtn	Pipe_initialize(void)
 {

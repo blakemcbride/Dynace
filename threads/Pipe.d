@@ -97,13 +97,20 @@ static	object	blocker(object *tp, unsigned long sn)
 	return t;
 }
 
-/*  release the thread blocked in *tp, if it is still there  */
+/*  Release the thread blocked in *tp, if it is still there.  It is released
+    once:  it may not run before the next transfer, and a second release
+    would take away a hold some other thread put on it.  */
 
 static	void	release_blocker(object *tp, unsigned long sn)
 {
+	object	t;
+
 	INHIBIT_THREADER;	/*  so it can't be disposed before the release  */
-	if (blocker(tp, sn))
-		gRelease(*tp, 0);
+	if (blocker(tp, sn))  {
+		t = *tp;
+		*tp = NULL;
+		gRelease(t, 0);
+	}
 	ENABLE_THREADER;
 }
 
@@ -111,10 +118,13 @@ static	void	release_blocker(object *tp, unsigned long sn)
 
 static	void	hold_on(object *tp, unsigned long *snp)
 {
-	*tp = gFindStr(Thread, NULL);
-	*snp = gObjectSerialNumber(*tp);
-	gHold(*tp); /*  does a yield  */
-	*tp = NULL;
+	object	me = gFindStr(Thread, NULL);
+
+	*tp = me;
+	*snp = gObjectSerialNumber(me);
+	gHold(me); /*  does a yield  */
+	if (*tp == me)	/*  released by someone other than the pipe  */
+		*tp = NULL;
 }
 
 imeth	int	gWrite(object self, char *buf, unsigned sz)
