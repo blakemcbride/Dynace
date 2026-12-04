@@ -216,11 +216,22 @@ static	int	GC_running;		/*  a gGC is in progress (GC_CS held)  */
 #define	THREAD_LOCAL	__thread
 #endif
 static	THREAD_LOCAL	char	*ThreadStackTop;
+static	THREAD_LOCAL	char	*ThreadStackLow;	/*  NULL if unknown  */
 static	char	*thread_stack_top(void);
 #define	STACK_TOP()	(ThreadStackTop ? ThreadStackTop : thread_stack_top())
+#define	STACK_LOW()	ThreadStackLow
 #else
+static	char	*StackLow;		/*  low end of the stack, NULL if unknown  */
 #define	STACK_TOP()	StackBeg
+#define	STACK_LOW()	StackLow
 #endif
+
+/*  Is p, an address in the current frame, known to be off this thread's
+    own stack?  Code may run on a coroutine or signal stack; nothing between
+    such a frame and the top of the thread's stack can be relied on, or even
+    read.  */
+#define	OFF_STACK(p)	(STACK_LOW()  &&  (char *) (p) < STACK_LOW()  ||	\
+			 STACK_TOP()  &&  (char *) (p) > STACK_TOP())
 
 /*  With native threads gGC stops every other thread that runs Dynace code
     while it marks.  A thread registers itself the first time it dispatches or
@@ -787,8 +798,28 @@ LOCAL	void	handle_sigsegv(int sig)
 
 #endif
 
-#define	chk_sptr(p, len)  ((char _HUGE_ *)(p) > (char _HUGE_ *) &obj  &&  STACK_TOP()  &&  (char _HUGE_ *)(p) <= (char _HUGE_ *)STACK_TOP() - (len))
+#define	chk_sptr(p, len)  ((char _HUGE_ *)(p) > (char _HUGE_ *) &obj  &&  STACK_TOP()  &&  (char _HUGE_ *)(p) <= (char _HUGE_ *)STACK_TOP() - (len)  &&  \
+			   (!(STACK_LOW()  &&  (char *) &obj < STACK_LOW())  ||  (char *)(p) + (len) <= other_stack_top((char *) &obj)))
 
+
+/*  The end of the registered memory that cp is in, or NULL.  A coroutine or
+    signal stack must be registered (gRegisterMemory), so this bounds the
+    stack of a frame that isn't on its thread's own stack.  */
+
+LOCAL	char	*other_stack_top(char *cp)
+{
+	GMR	*r;
+	char	*top = NULL;
+
+	ENTERCRITICALSECTION(GMR_CS);
+	for (r=LGMR ; r ; r=r->next)
+		if (cp >= (char *) r->beg  &&  cp < (char *) r->beg + r->size)  {
+			top = (char *) r->beg + r->size;
+			break;
+		}
+	LEAVECRITICALSECTION(GMR_CS);
+	return top;
+}
 
 /*  Validates arbitrary pointers, so it must be able to probe memory that isn't an object.  */
 NO_SANITIZE_ADDRESS
@@ -2797,7 +2828,15 @@ cmeth	objrtn	Dynace_cm_gGC(object self)
 
 	/*  With native threads every other registered thread is now stopped;
 	    mark_threads scans their stacks and registers.  */
-	Dynace_cm_gMarkRange(Dynace_c, (char _HUGE_ **) STACK_HERE(self), (char _HUGE_ **) top);
+	{
+		char	*here = STACK_HERE(self);
+
+		/*  On a coroutine or signal stack there is no telling what
+		    lies between here and the top of the thread's stack.
+		    Such a stack is scanned as registered memory.  */
+		if (!OFF_STACK(here))
+			Dynace_cm_gMarkRange(Dynace_c, (char _HUGE_ **) here, (char _HUGE_ **) top);
+	}
 	Dynace_cm_gMarkObject(Dynace_c, MCL);
 	Dynace_cm_gMarkObject(Dynace_c, MGL);
 	Dynace_cm_gMarkObject(Dynace_c, MML);
@@ -3142,6 +3181,11 @@ LOCAL	HandlerCtx	*find_handler(char *cp)
 		top = (*__dynace_handler_top)();
 	if (!top)
 		top = STACK_TOP();	/*  NULL if unknown: scan until found  */
+	if (top  &&  OFF_STACK(cp))  {
+		/*  on a coroutine or signal stack:  it ends where its
+		    registered memory does, if it was registered  */
+		top = other_stack_top(cp);
+	}
 
 	for (cp += sizeof(long) ; !top  ||  cp + 2 * sizeof(long) <= top ; cp += sizeof(long))
 		if (((long *) cp)[0] == _SIG1  &&  ((long *) cp)[1] == _SIG2)
@@ -3497,7 +3541,7 @@ LOCAL	char	*stack_beginning(void *sb)
 
 LOCAL	char	*thread_stack_top(void)
 {
-	return ThreadStackTop = os_stack_top();
+	return ThreadStackTop = os_stack_range(&ThreadStackLow);
 }
 
 #endif
@@ -3846,6 +3890,7 @@ void	InitKernel(void *sb, int nc)  /*  stack beginning, # of classes  */
 	init_critical_sections();
 
 	StackBeg = stack_beginning(sb);
+	(void) os_stack_range(&STACK_LOW());
 #ifdef	NATIVE_THREADS
 	ThreadStackTop = StackBeg;
 #endif
