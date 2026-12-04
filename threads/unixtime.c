@@ -51,6 +51,10 @@
 #endif
 
 
+#ifdef	POSIX_CPU_TIMER
+#include <pthread.h>	/*  pthread_atfork  */
+#endif
+
 #ifdef TEST
 volatile int   _tick_count = 10000;
 #else
@@ -70,6 +74,45 @@ static  void  catch_timer(int sig)
 }
 
 
+#ifdef	POSIX_CPU_TIMER
+
+/*  Start a POSIX CPU-time timer; returns 0 if that worked.  */
+
+static	int	arm_posix_timer(void)
+{
+	timer_t	tid;
+	struct	sigevent	sev;
+	struct	itimerspec	ts;
+
+	memset(&sev, 0, sizeof sev);
+	sev.sigev_notify = SIGEV_SIGNAL;
+	sev.sigev_signo = SIGPROF;
+	if (timer_create(CLOCK_PROCESS_CPUTIME_ID, &sev, &tid))
+		return -1;
+	ts.it_interval.tv_sec = 0;
+	ts.it_interval.tv_nsec = 10000000L; /*  ~ 100/sec  */
+	ts.it_value = ts.it_interval;
+	if (!timer_settime(tid, 0, &ts, NULL))
+		return 0;
+	timer_delete(tid);
+	return -1;
+}
+
+/*  A timer is not inherited by a child process, so without this the green
+    threads of a forked child would never be time-sliced.  Only the POSIX
+    timer is started again:  an interval timer would outlive an exec in the
+    child and kill the new program (see above).  */
+
+static	int	Posix_timer;	/*  the parent uses one  */
+
+static	void	timer_atfork_child(void)
+{
+	if (Posix_timer)
+		arm_posix_timer();
+}
+
+#endif
+
 void _start_timer(void)
 {
 	struct itimerval tval;
@@ -79,22 +122,15 @@ void _start_timer(void)
 	signal(SIGPROF, catch_timer);
 #endif
 #ifdef	POSIX_CPU_TIMER
-	{
-		static	timer_t	tid;
-		struct	sigevent	sev;
-		struct	itimerspec	ts;
+	if (!arm_posix_timer())  {
+		static	int	once;
 
-		memset(&sev, 0, sizeof sev);
-		sev.sigev_notify = SIGEV_SIGNAL;
-		sev.sigev_signo = SIGPROF;
-		if (!timer_create(CLOCK_PROCESS_CPUTIME_ID, &sev, &tid))  {
-			ts.it_interval.tv_sec = 0;
-			ts.it_interval.tv_nsec = 10000000L; /*  ~ 100/sec  */
-			ts.it_value = ts.it_interval;
-			if (!timer_settime(tid, 0, &ts, NULL))
-				return;
-			timer_delete(tid);
+		Posix_timer = 1;
+		if (!once)  {
+			once = 1;
+			pthread_atfork(NULL, NULL, timer_atfork_child);
 		}
+		return;
 	}
 #endif
 	tval.it_interval.tv_sec = 0L;
