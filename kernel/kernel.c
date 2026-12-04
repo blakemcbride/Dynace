@@ -397,6 +397,8 @@ LOCAL	void rebuild_class_indexes(void);
 LOCAL	void rebuild_generic_indexes(void);
 LOCAL	objrtn Dynace_cm_gResizeMethodCache(object self,int classes,int generics);
 LOCAL	void cache_add(int row,int col,object generic,object cls,int level,object meth);
+#else
+LOCAL	objrtn Dynace_cm_gResizeMethodCache(object self,int classes,int generics);
 #endif
 
 #if	(defined(_M_IX86) || defined(_M_X64))  &&  !defined(BOEHM_GC)    /*  routines located in win32gm.c  */
@@ -1602,6 +1604,18 @@ LOCAL	void	cache_forget(object generic)
 					pe = &e->next;
 	}
 	LEAVECRITICALSECTION(MC_CS);
+}
+
+#else
+
+/*  There is no method cache in this build, so there is nothing to resize;
+    the call is still valid.  */
+
+cmeth	objrtn	Dynace_cm_gResizeMethodCache(object self, int classes, int generics)
+{
+	if (classes < 1  ||  generics < 1  ||  classes > INT_MAX / generics)
+		gError(self, "gResizeMethodCache: invalid cache size.\n");
+	return self;
 }
 
 #endif /* !DPP_FASTWIDE */
@@ -4010,9 +4024,7 @@ void	InitKernel(void *sb, int nc)  /*  stack beginning, # of classes  */
 
 	Dynace_initialize();
 	cMethodFor(Dynace, gGC, Dynace_cm_gGC);
-#if	!DPP_FASTWIDE  &&  !defined(NO_CACHE)
 	cMethodFor(Dynace, gResizeMethodCache, Dynace_cm_gResizeMethodCache);
-#endif
 	cMethodFor(Dynace, gSetMemoryBufferArea, Dynace_cm_gSetMemoryBufferArea);
 	cMethodFor(Dynace, gRegisterMemory, Dynace_cm_gRegisterMemory);
 /*	cMethodFor(Dynace, gRemoveAllRegisteredMemory, Dynace_cm_gRemoveAllRegisteredMemory);   */
