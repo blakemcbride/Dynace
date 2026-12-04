@@ -175,7 +175,7 @@ static	void addto_generics(object smethods,object sgenerics,object generics,obje
 static	void preprocess(object classes,object generics,char *file,object exceptions, int mkc);
 static	int valid_symbol(char *tkn);
 static	void pp_defclass(object tkn, object fobj,object className,object superClasses,object idecls,object cdecls,object ivars,object cvars,object init, object classes);
-static	void pp_decl_section(object tkn, char *p,object fobj,object idecls,object ivars, object ovars);
+static	object pp_decl_section(object tkn, char *p,object fobj,object idecls,object ivars, object ovars);
 static	int get_var(char *var,char *buf);
 /*static	void add_underscore(char *buf);*/
 static	void pp_init_section(object tkn, char *p,object fobj,object init);
@@ -5143,9 +5143,12 @@ pp_defclass(object	tkn,
 
 	if (tkn  &&  *p == '{')  {
 		int	mode = INSTANCE_SECTION;
+		object	next = NULL;	/*  a token read ahead  */
+
 		DISPOSE(tkn);
 		while (1)  {
-			tkn = gNextToken(fobj);
+			tkn = next ? next : gNextToken(fobj);
+			next = NULL;
 			if (!tkn)
 				break;
 			p = gStringValue(tkn);
@@ -5201,10 +5204,10 @@ pp_defclass(object	tkn,
 			}
 			switch (mode)  {
 			case INSTANCE_SECTION:
-				pp_decl_section(tkn, p, fobj, idecls, ivars, cvars);
+				next = pp_decl_section(tkn, p, fobj, idecls, ivars, cvars);
 				break;
 			case CLASS_SECTION:
-				pp_decl_section(tkn, p, fobj, cdecls, cvars, ivars);
+				next = pp_decl_section(tkn, p, fobj, cdecls, cvars, ivars);
 				break;
 			case INIT_SECTION:
 				pp_init_section(tkn, p, fobj, init);
@@ -5228,7 +5231,10 @@ pp_defclass(object	tkn,
 		DISPOSE(tkn);
 }
 
-static	void
+/*  Returns a token it read but didn't use (the one after a preprocessor
+    line), or NULL.  */
+
+static	object
 pp_decl_section(object	tkn,
 		char	*p,
 		object	fobj,
@@ -5240,6 +5246,26 @@ pp_decl_section(object	tkn,
 	char	*start, *q;
 	int	numsym, depth;
 	object	names, seq, nm;
+
+	/*  A preprocessor line (#if, #endif, ...) among the declarations is
+	    one line of the structure, kept as written; it declares nothing.  */
+	if (*p == '#')  {
+		long	line = gLineNumber(tkn);
+		int	space;
+
+		*buf = '\0';
+		do  {
+			SCAT(buf, gStringValue(tkn));
+			space = gSpace(tkn);
+			DISPOSE(tkn);
+			if (!(tkn = gNextToken(fobj))  ||  gLineNumber(tkn) != line)
+				break;
+			if (space)
+				SCAT(buf, " ");
+		}  while (1);
+		gAddLast(idecls, gNewWithStr(String, buf));
+		return tkn;
+	}
 
 	SCPY(buf, p);
 	DISPOSE(tkn);
@@ -5259,7 +5285,7 @@ pp_decl_section(object	tkn,
 		vPrintf(stdoutStream, "Missing ; after variable declaration in defclass.\n");
 		if (tkn)
 			DISPOSE(tkn);
-		return;
+		return NULL;
 	}
 	DISPOSE(tkn);
 
@@ -5311,6 +5337,7 @@ pp_decl_section(object	tkn,
 		}
 	}
 	DEEPDISPOSE(names);
+	return NULL;
 }
 
 static	int	get_var(char *var, char *buf)
