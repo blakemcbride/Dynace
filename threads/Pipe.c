@@ -73,7 +73,7 @@ typedef struct  _Pipe_cv_t  {
 static	Pipe_cv_t	*Pipe_cv;
 
 
-#line 52 "Pipe.d"
+#line 53 "Pipe.d"
 #include <string.h> 
 #include <limits.h> 
 
@@ -129,13 +129,13 @@ cvmeth	objrtn	Pipe_cvm_Pipe_cm_gNewWithStrInt(object self, va_list _rest_)
 
 
 
-#line 78 "Pipe.d"
+#line 79 "Pipe.d"
 cmeth objrtn Pipe_cm_gNew(object self)
 { 
 	return Pipe_New(self, NULL, 128); 
 } 
 
-#line 88 "Pipe.d"
+#line 89 "Pipe.d"
 static object blocker(object *tp, unsigned long sn) 
 { 
 	object t = *tp; 
@@ -148,7 +148,7 @@ static object blocker(object *tp, unsigned long sn)
 	return t; 
 } 
 
-#line 104 "Pipe.d"
+#line 105 "Pipe.d"
 static void release_blocker(object *tp, unsigned long sn) 
 { 
 	object t; 
@@ -346,7 +346,7 @@ imeth long Pipe_im_gLength(object self)
 	} 
 #endif 
 
-#line 300 "Pipe.d"
+#line 301 "Pipe.d"
 		return (long)(iv->iWptr - iv->iRptr); 
 } 
 
@@ -360,7 +360,7 @@ imeth int Pipe_im_gRoom(object self)
 	} 
 #endif 
 
-#line 312 "Pipe.d"
+#line 313 "Pipe.d"
 		return (int)(iv->iBufsiz - (iv->iWptr - iv->iRptr)); 
 } 
 
@@ -422,8 +422,26 @@ imeth int Pipe_im_gEndOfStream(object self)
 	return !(iv->iWptr - iv->iRptr); 
 } 
 
+#line 378 "Pipe.d"
+static objrtn MarkNamed(object self) 
+{ 
+	ivType *t; 
+	static gMarkObject_t markObject = NULL; 
 
-#line 427 "Pipe.c"
+	if (!markObject) 
+		markObject = cmcPointer(Dynace, gMarkObject); 
+	for (t=Pipe_cv->cMpl ; t ; t=t->iNext) 
+		if (t->iName) 
+		(*markObject)(Dynace, t->iObj); 
+	return self; 
+} 
+
+static void init_class(void) 
+{ 
+	gMarkingMethod(CLASS, (ofun) MarkNamed); 
+} 
+
+#line 445 "Pipe.c"
 
 objrtn	Pipe_initialize(void)
 {
@@ -471,6 +489,8 @@ objrtn	Pipe_initialize(void)
 	iMethodFor(Pipe, gMode, Pipe_im_gMode);
 
 	Pipe_cv = GetCVs(Pipe);
+
+	init_class();
 
 #undef	Pipe_c
 	PUBLISH_CLASS(Pipe_c, Pipe_cp);

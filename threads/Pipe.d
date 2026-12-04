@@ -46,6 +46,7 @@ defclass  Pipe : Stream  {
 	struct _Pipe_iv_t	*iNext;
  class:
 	struct _Pipe_iv_t	*cMpl;	/*  master pipe list		*/
+ init:	init_class;
 };
 
 
@@ -370,7 +371,24 @@ imeth	int	gEndOfStream(object self)
 	return !(iWptr - iRptr);
 }
 
+/*  A named pipe need not be kept by its creator:  it can be found again
+    with gFindStr.  The list of them holds instance variable pointers, which
+    the collector doesn't follow, so the named ones are marked here.  */
 
+static	objrtn	MarkNamed(object self)
+{
+	ivType	*t;
+	static	gMarkObject_t	markObject = NULL;
 
+	if (!markObject)
+		markObject = cmcPointer(Dynace, gMarkObject);
+	for (t=cMpl ; t ; t=t->iNext)
+		if (t->iName)
+			(*markObject)(Dynace, t->iObj);
+	return self;
+}
 
-
+static	void	init_class(void)
+{
+	gMarkingMethod(CLASS, (ofun) MarkNamed);
+}

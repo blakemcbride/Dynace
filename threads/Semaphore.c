@@ -66,7 +66,7 @@ typedef struct  _Semaphore_cv_t  {
 static	Semaphore_cv_t	*Semaphore_cv;
 
 
-#line 45 "Semaphore.d"
+#line 46 "Semaphore.d"
 #include <string.h> 
 
 
@@ -122,7 +122,7 @@ cvmeth	objrtn	Semaphore_cvm_Semaphore_cm_gNewSemaphore(object self, va_list _res
 
 
 
-#line 69 "Semaphore.d"
+#line 70 "Semaphore.d"
 cmeth objrtn Semaphore_cm_gNew(object self)
 { 
 	return Semaphore_New(self, NULL, 1, 1); 
@@ -202,7 +202,7 @@ imeth objrtn Semaphore_im_gDispose(object self)
 } 
 
 
-#line 152 "Semaphore.d"
+#line 153 "Semaphore.d"
 imeth objrtn Semaphore_im_gGCDispose(object self)
 { Semaphore_iv_t *iv = GetIVs(Semaphore, self);
 	ivType *t, *p; 
@@ -274,8 +274,26 @@ imeth objrtn Semaphore_im_gCopy(object self)
 	return gShouldNotImplement(self, "Copy/DeepCopy"); 
 } 
 
+#line 228 "Semaphore.d"
+static objrtn MarkNamed(object self) 
+{ 
+	ivType *t; 
+	static gMarkObject_t markObject = NULL; 
 
-#line 279 "Semaphore.c"
+	if (!markObject) 
+		markObject = cmcPointer(Dynace, gMarkObject); 
+	for (t=Semaphore_cv->cMsl ; t ; t=t->iNext) 
+		if (t->iName) 
+		(*markObject)(Dynace, t->iObj); 
+	return self; 
+} 
+
+static void init_class(void) 
+{ 
+	gMarkingMethod(CLASS, (ofun) MarkNamed); 
+} 
+
+#line 297 "Semaphore.c"
 
 objrtn	Semaphore_initialize(void)
 {
@@ -313,6 +331,8 @@ objrtn	Semaphore_initialize(void)
 	iMethodFor(Semaphore, gWaitFor, Semaphore_im_gWaitFor);
 
 	Semaphore_cv = GetCVs(Semaphore);
+
+	init_class();
 
 #undef	Semaphore_c
 	PUBLISH_CLASS(Semaphore_c, Semaphore_cp);

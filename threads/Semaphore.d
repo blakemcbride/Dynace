@@ -39,6 +39,7 @@ defclass  Semaphore  {
 	struct _Semaphore_iv_t *iNext;	/*  linked list of semaphores	*/
  class:
 	struct _Semaphore_iv_t *cMsl;	/*  master semaphore list	*/
+ init:	init_class;
 };
 
 
@@ -220,4 +221,24 @@ imeth	gCopy, gDeepCopy (object self)
 	return gShouldNotImplement(self, "Copy/DeepCopy");
 }
 
+/*  A named semaphore need not be kept by its creator:  it can be found again
+    with gFindStr.  The list of them holds instance variable pointers, which
+    the collector doesn't follow, so the named ones are marked here.  */
 
+static	objrtn	MarkNamed(object self)
+{
+	ivType	*t;
+	static	gMarkObject_t	markObject = NULL;
+
+	if (!markObject)
+		markObject = cmcPointer(Dynace, gMarkObject);
+	for (t=cMsl ; t ; t=t->iNext)
+		if (t->iName)
+			(*markObject)(Dynace, t->iObj);
+	return self;
+}
+
+static	void	init_class(void)
+{
+	gMarkingMethod(CLASS, (ofun) MarkNamed);
+}
