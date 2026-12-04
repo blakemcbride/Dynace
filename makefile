@@ -1,4 +1,10 @@
 # Makefile for Linux, Mac, BSD, Cygwin, Solaris, etc.   	-*-Makefile-*-
+# "make debug" builds with DEBUG=1.  makefile.inc records the build options
+# (lib/buildopts), so it has to see the ones the debug target will use;
+# otherwise the record changes twice on every run and everything is rebuilt.
+ifneq ($(filter debug,$(MAKECMDGOALS)),)
+DEBUG = 1
+endif
 include makefile.inc
 all : setup.unx
 	cd kernel   ; $(MAKE) -f makefile
