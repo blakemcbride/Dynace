@@ -3810,6 +3810,7 @@ pp_method(object  tkn,
 	object	prototype, args;
 	object	generics;	/*  linked list of generic names  */
 	object	olgens;		/*  overloaded generics		  */
+	object	ktkn;		/*  the method keyword token	  */
 	object	seq, obj;	/*  used for sequencing through generics  */
 	int	old;
 	int	oload = 0;	/*  1=overloaded generic (no arg checking)  */
@@ -3825,7 +3826,7 @@ pp_method(object  tkn,
 		gChangeToken(tkn, "PMETHOD");  /*  for profiling, don't make non-name mangled methods global  */
 	else
 		gChangeToken(tkn, mtype);
-	gPut(sobj, tkn);
+	ktkn = tkn;	/*  written once the header has been read  */
 	generics = gNew(LinkObject);
 	olgens = gNew(LinkObject);
 	while (1)  {
@@ -3853,6 +3854,7 @@ pp_method(object  tkn,
 	if (!*type)
 		SCPY(type, "objrtn");
 	if (!*gname  ||  !istart(*gname))  {
+		gPut(sobj, ktkn);
 		method_syntax(tkn, generics, olgens);
 		return;
 	}
@@ -3881,6 +3883,7 @@ pp_method(object  tkn,
 						break;
 				}
 				if (!istart(*p))  {
+					gPut(sobj, ktkn);
 					method_syntax(tkn, generics, olgens);
 					return;
 				}
@@ -3899,6 +3902,7 @@ pp_method(object  tkn,
 		if (tkn = gNextToken(fobj))
 			p = gStringValue(tkn);
 		if (!tkn  ||  !istart(*p))  {	/*  ':' must be followed by the method name  */
+			gPut(sobj, ktkn);
 			method_syntax(tkn, generics, olgens);
 			return;
 		}
@@ -3976,7 +3980,23 @@ pp_method(object  tkn,
 		olgens = DEEPDISPOSE(olgens);
 		if (!olbound)	/*  no generic needs the overload wrapper  */
 			*olmname = '\0';
+
+		/*  The name given to a method with a variable argument list
+		    belongs to the function that covers it, which is written
+		    after the method.  Declare it first, so that the method
+		    (or code after a declaration of it) can call it.  */
+		if (*ename  &&  Strategy != 1  &&  gIsVarArg(prototype))  {
+			gFlush(sobj);
+			gTLineDirective(sobj);
+			vPrintf(sobj, "static\t%s\t%s(", gStringValue(gReturnType(prototype)), fmname);
+			if (vararg)
+				gPuts(sobj, "object self, ...");
+			else
+				gPrintFixedArgs(prototype, sobj);
+			gPuts(sobj, ");\n");
+		}
 	
+		gPut(sobj, ktkn);
 		gPut(sobj, gNewToken(Token, type, 0L, 1));
 		gPut(sobj, gNewToken(Token, mname, 0L, 0));
 		gPut(sobj, tkn);
@@ -4049,6 +4069,7 @@ pp_method(object  tkn,
 		}
 	} else {
 /*		pp_body(p, fobj, sobj, 0, tkn, 0, NULL);  */
+		gPut(sobj, ktkn);
 		gPut(sobj, gNewToken(Token, type, 0L, 1));
 		gPut(sobj, gNewToken(Token, mname, 0L, 0));
 		method_syntax(tkn, generics, olgens);
