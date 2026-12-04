@@ -3293,6 +3293,12 @@ extern	void	*__libc_stack_end;
 #elif defined(__linux__)  ||  defined(__CYGWIN__)
 #include <pthread.h>
 #define	STACK_GETATTR_NP
+#ifdef	__linux__
+#include <unistd.h>
+#include <sys/syscall.h>
+#include <sys/resource.h>
+#define	STACK_GROWS_LATER	/*  see os_stack_range  */
+#endif
 #elif (defined(__FreeBSD__)  ||  defined(__DragonFly__)  ||  defined(__NetBSD__))  &&  defined(NATIVE_THREADS)
 #include <pthread.h>
 #ifndef	__NetBSD__
@@ -3370,6 +3376,25 @@ LOCAL	char	*os_stack_range(char **low)
 			if (!pthread_attr_getstack(&attr, &addr, &size))  {
 				bot = (char *) addr;
 				top = (char *) addr + size;
+#ifdef	STACK_GROWS_LATER
+				/*  For the initial thread musl reports only the
+				    part of the stack mapped so far, and the stack
+				    grows below that later.  Its low end is the
+				    stack size limit below the top; with no limit
+				    it isn't known.  (A child forked from another
+				    thread also has tid == pid.  Its stack is
+				    reported in full, and the lower bound is kept.)  */
+				if (syscall(SYS_gettid) == getpid())  {
+					struct rlimit	rl;
+
+					if (getrlimit(RLIMIT_STACK, &rl)  ||  rl.rlim_cur == RLIM_INFINITY)
+						bot = NULL;
+					else if ((size_t) top <= (size_t) rl.rlim_cur)
+						bot = NULL;
+					else if (top - (size_t) rl.rlim_cur < bot)
+						bot = top - (size_t) rl.rlim_cur;
+				}
+#endif
 			}
 			pthread_attr_destroy(&attr);
 		}
