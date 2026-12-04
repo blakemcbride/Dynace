@@ -232,6 +232,7 @@ static	int	GC_running;		/*  a gGC is in progress (GC_CS held)  */
 #define	THREAD_LOCAL	__thread
 #endif
 static	THREAD_LOCAL	char	*ThreadStackTop;
+THREAD_LOCAL	int	_Dynace_thread_known;	/*  registered:  see FW_REGISTER in dynl.h  */
 static	THREAD_LOCAL	char	*ThreadStackLow;	/*  NULL if unknown  */
 static	char	*thread_stack_top(void);
 #define	STACK_TOP()	(ThreadStackTop ? ThreadStackTop : thread_stack_top())
@@ -3603,8 +3604,10 @@ LOCAL	void	unregister_thread(void *p)
 			break;
 		}
 	LEAVECRITICALSECTION(THR_CS);
-	if (MyThread == r)
+	if (MyThread == r)  {
 		MyThread = NULL;
+		_Dynace_thread_known = 0;
+	}
 #ifdef	_WIN32
 	CloseHandle(r->h);
 #endif
@@ -3779,6 +3782,7 @@ LOCAL	void	register_thread(void)
 	r->next = Threads;
 	Threads = r;
 	MyThread = r;
+	_Dynace_thread_known = 1;
 	LEAVECRITICALSECTION(THR_CS);
 #ifdef	_WIN32
 	FlsSetValue(FlsIdx, r);
@@ -3913,6 +3917,9 @@ LOCAL	void	start_world(void)
 void	DynaceRegisterThread(void)
 {
 	REGISTER_THREAD();
+#if	defined(NATIVE_THREADS)  &&  !defined(STOP_THE_WORLD)
+	_Dynace_thread_known = 1;	/*  there is no registry  */
+#endif
 }
 
 void	InitKernel(void *sb, int nc)  /*  stack beginning, # of classes  */

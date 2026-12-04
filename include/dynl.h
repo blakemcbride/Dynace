@@ -234,6 +234,20 @@ objrtn	_jumpToMethod(ofun f);
 void	*GetIVptr(object, object);
 int	IsObj(object);
 void	DynaceRegisterThread(void);
+
+/*  Under FASTWIDE a call whose method pointer is already filled in never
+    reaches the kernel, which is where a native thread is registered for the
+    GC.  So the dispatch itself registers a thread the kernel doesn't know.  */
+#ifdef	NATIVE_THREADS
+#ifdef	_MSC_VER
+extern	__declspec(thread)	int	_Dynace_thread_known;
+#else
+extern	__thread	int	_Dynace_thread_known;
+#endif
+#define	FW_REGISTER	if (_Dynace_thread_known) {} else DynaceRegisterThread();
+#else
+#define	FW_REGISTER
+#endif
 void	InitGenerics(void);
 void	_IC_exec(object *);
 
@@ -558,6 +572,7 @@ void	(*gInvalidObject)(object self, int argn, object arg1);
 
 
 #define FW_GENERIC(g) 						\
+	FW_REGISTER						\
 	YIELD;	/*  before the check: the switch may dispose self  */	\
 	if (_CheckObjects_)  {					\
 		if (!IsObj(self))				\
@@ -606,6 +621,7 @@ extern	void	(*gInvalidObject)(object self, int argn, object arg1);
 #ifndef	SMALL_FW
 
 #define FW_GENERIC(g) 						\
+	FW_REGISTER						\
 	YIELD;	/*  before the check: the switch may dispose self  */	\
 	if (_CheckObjects_)  {					\
 		if (!IsObj(self))				\
@@ -618,6 +634,7 @@ extern	void	(*gInvalidObject)(object self, int argn, object arg1);
 #else
 
 #define FW_GENERIC(g) 						\
+	FW_REGISTER						\
 	if (!(_meth_ = MethodPointer(g, self)))			\
 		_meth_ = _FindMethod(self, Generic(g))
 
