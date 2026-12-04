@@ -171,6 +171,7 @@ static	void pp_local_method(object  tkn, object fobj, object sobj, char *mtype, 
 static	void src_generic(object fobj,object sgenerics);
 static	void src_generic2(object fobj,object sgenerics,object vmethods);
 static	void rest_to_ellipsis(object methods,object vmethods);
+static	void claim_pmethods(object methods,object sgenerics,object vmethods,object pmethods);
 static	void addto_generics(object smethods,object sgenerics,object generics,object exceptions);
 static	void preprocess(object classes,object generics,char *file,object exceptions, int mkc);
 static	int valid_symbol(char *tkn);
@@ -3057,6 +3058,7 @@ read_src(object classes,
 	object	csgenerics;	/*  class generic + method		*/
 	object	isvmethods;	/*  instance methods given a fixed-arg function  */
 	object	csvmethods;	/*  class methods given a fixed-arg function	*/
+	object	pmethods;	/*  PMETHOD methods, of either kind		*/
 	char	initmeth[NAMESZ];	/*  init method name			*/
 	
 	if (NULL == (fobj = open_file(file, RMODE, 0)))
@@ -3073,9 +3075,12 @@ read_src(object classes,
 	csmethods  = gNewWithInt(StringDictionary, 301);
 	isvmethods = gNewWithInt(StringDictionary, 101);
 	csvmethods = gNewWithInt(StringDictionary, 101);
+	pmethods   = gNewWithInt(StringDictionary, 101);
 	while (tkn=gettoken(fobj))  {
 		if (*tkn == '#')
 			src_class(fobj, classes, initmeth, sizeof initmeth);
+		else if (streq(tkn, "PMETHOD"))	/*  dpp writes a method given a name so  */
+			src_method(fobj, pmethods, 0);
 		else if (streq(tkn, "imeth"))
 			src_method(fobj, ismethods, 0);
 		else if (streq(tkn, "ivmeth"))
@@ -3100,10 +3105,13 @@ read_src(object classes,
 			SeeCode = 1;
 	}
 	gDispose(fobj);
+	claim_pmethods(ismethods, isgenerics, isvmethods, pmethods);
+	claim_pmethods(csmethods, csgenerics, csvmethods, pmethods);
 	rest_to_ellipsis(ismethods, isvmethods);
 	rest_to_ellipsis(csmethods, csvmethods);
 	addto_generics(ismethods, isgenerics, generics, exceptions);
 	addto_generics(csmethods, csgenerics, generics, exceptions);
+	DEEPDISPOSE(pmethods);
 	DEEPDISPOSE(ismethods);
 	DEEPDISPOSE(isgenerics);
 	DEEPDISPOSE(csmethods);
@@ -3326,6 +3334,28 @@ pp_make_arg_list(object	fobj,
     generic gets the method's real signature.  A method registered with
     iMethodFor or cMethodFor whose last parameter is va_list _rest_ really
     takes a va_list.  */
+
+/*  dpp writes a method that was given a name (imeth gX : name) as PMETHOD,
+    which doesn't say whether it is an instance or a class method, or one
+    with a variable argument list.  The xMethodFor line that binds it to
+    its generic does:  move each such method to where it belongs.  PMETHOD
+    functions bound to no generic are private ones.  */
+
+static	void	claim_pmethods(object methods, object sgenerics, object vmethods, object pmethods)
+{
+	object	seq, obj, proto;
+	char	*mname;
+
+	for (seq = gSequence(sgenerics) ; obj = gNext(seq) ; )  {
+		mname = gStringValue(gValue(obj));
+		if (gFindStr(methods, mname)  ||  !(proto = gFindValueStr(pmethods, mname)))
+			continue;
+		proto = gDeepCopy(proto);
+		if (gFindStr(vmethods, mname))
+			gVarArg(proto);
+		gAddStr(methods, mname, proto);
+	}
+}
 
 static	void	rest_to_ellipsis(object methods, object vmethods)
 {
