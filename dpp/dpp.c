@@ -4405,7 +4405,11 @@ pp_body(char	*p,
 		if (*p == '#'  &&  line != lastline)
 			ppline = line;
 		lastline = line;
-		if (*p == '}'  &&  bracelevel)  {
+		/*  a brace on a directive line (#define BEGIN {) is not part
+		    of the block structure  */
+		if (line == ppline)
+			;
+		else if (*p == '}'  &&  bracelevel)  {
 			if (!--bracelevel  &&  rest_arg)  {
 				/*  end of inner block, on the closing brace's line  */
 				put_text_ln(sobj, mclass, "}", 1, gLineNumber(tkn));
@@ -4620,6 +4624,7 @@ preprocess(object	classes,
 	object	tkn;		/*  token				*/
 	object	className;	/*  String				*/
 	object	superClasses;	/*  LinkObject				*/
+	long	lastline = -1, ppline = -1;	/*  ppline: last preprocessor line  */
 	object	idecls;		/*  instance declarations - LinkObject  */
 	object	cdecls;		/*  class declarations - LinkObject	*/
 	object	ivars;		/*  instance variables - Set		*/
@@ -4694,6 +4699,16 @@ preprocess(object	classes,
 	csmethods2  = gNewWithInt(StringDictionary, 301);
 	while (tkn=gNextToken(fobj))  {
 		p = gStringValue(tkn);
+		/*  a directive is one line; its first token starts with '#'  */
+		if (*p == '#'  &&  gLineNumber(tkn) != lastline)
+			ppline = gLineNumber(tkn);
+		lastline = gLineNumber(tkn);
+		if (lastline == ppline  &&  *p == '{')  {
+			/*  a brace on a directive line (#define BEGIN {) doesn't
+			    start a block  */
+			gPut(sobj, tkn);
+			continue;
+		}
 		if (streq(p, "public"))  {
 			pub = 1;
 			priv = 0;
