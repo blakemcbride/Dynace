@@ -595,7 +595,7 @@ static	void	removeObj(object classes, object generics, char *sym)
 void	close_output(object fobj)
 {
 	FILE	*fp = (FILE *) gPointerValue(fobj);
-	char	name[1024];
+	char	name[PATHSZ];
 	int	bad;
 
 	sfmt(name, sizeof name, "%s", gName(fobj));
