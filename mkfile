@@ -57,13 +57,10 @@ setup.p9 :
 	cd include  ; ../bin/delcr *.h ; cd ..
 	cd generics ; chmod 775 makegens mkgens3 mkgens4 mkgens4f mkgensx ; cd ..
 	bin/delcr mkfile mkfile.inc examples/ex*/mkfile
-	bin/delcr makefile.unx makefile.inc */makefile.unx examples/ex*/makefile.unx
 	bin/delcr examples/ex*/*.c
 	bin/delcr examples/ex*/*.d
 	bin/delcr examples/ex*/readme
 	bin/delcr examples/list.txt
-	bin/delcr dropunx.sh
-	chmod 755 dropunx.sh
 	rm -f setup.dos
 	touch include/direct.h
 	touch include/errno.h
@@ -94,5 +91,4 @@ makegens:V:
 newgens :V: makegens
 	cd kernel   ;  mk reallynewgens ; cd ..
 	cd class    ;  mk newgens ; cd ..
-	cd threads  ;  mk newgens ; cd ..
 	cd dpp      ;  mk newgens  ;  mk  generics.c ; cd ..

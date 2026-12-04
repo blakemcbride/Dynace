@@ -5,7 +5,37 @@
 #endif
 
 #include <stdio.h>
+#ifdef	PLAN9
+/*  Plan 9's own C library has no stat, chmod or mkstemp.  A file's kind and
+    mode come from dirstat, and the mode is set with dirwstat.  */
+struct	stat  {
+	ulong	st_mode;
+};
+#define	S_IFMT	DMDIR
+#define	S_IFREG	0
+
+static	int	stat(char *file, struct stat *sb)
+{
+	Dir	*d = dirstat(file);
+
+	if (!d)
+		return -1;
+	sb->st_mode = d->mode;
+	free(d);
+	return 0;
+}
+
+static	int	chmod(char *file, ulong mode)
+{
+	Dir	d;
+
+	nulldir(&d);
+	d.mode = mode;
+	return dirwstat(file, &d);
+}
+#else
 #include <sys/stat.h>
+#endif
 
 #ifndef PLAN9
 #include <string.h>
@@ -46,9 +76,15 @@ int main(int argc, char *argv[])
 			fprintf(stderr, "Can't open %s\n", ffile);
 			continue;
 		}
+#ifdef	PLAN9
+		strcpy(tfile, "tfdelcr.tmp");
+		fd = 0;
+		if (NULL == (tfp = fopen(tfile, WMODE)))  {
+#else
 		strcpy(tfile, "tfXXXXXX");
 		fd = mkstemp(tfile);
 		if (fd == -1  ||  NULL == (tfp = fdopen(fd, WMODE)))  {
+#endif
 			fprintf(stderr, "Can't create %s\n", tfile);
 			fclose(ffp);
 			err = 1;
