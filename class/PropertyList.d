@@ -125,11 +125,26 @@ imeth	gSetPropertyList(pl)
 	return old;
 }
 
+/*  The copy gets a list of its own.  A value the list owns (autoDispose) is
+    copied, since each list disposes its own.  A value it doesn't own is
+    shared:  a copy of it would belong to nobody.  */
+
 imeth	gCopy, gDeepCopy ()
 {
 	object	copy = gCopy(super);
-	if (iPropertyList)
-		gSetPropertyList(copy, gDeepCopy(iPropertyList));
+	object	seq, strAssoc, intAssoc, val, list;
+
+	if (iPropertyList)  {
+		list = gNew(StringDictionary);
+		for (seq = gSequence(iPropertyList) ; strAssoc = gNext(seq) ; )  {
+			intAssoc = gValue(strAssoc);
+			val = gValue(intAssoc);
+			if (gIntKey(intAssoc)  &&  val)
+				val = gDeepCopy(val);
+			gAddStr(list, gStringKey(strAssoc), gNewWithIntObj(IntegerAssociation, gIntKey(intAssoc), val));
+		}
+		gSetPropertyList(copy, list);
+	}
 	return copy;
 }
 

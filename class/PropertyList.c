@@ -146,16 +146,31 @@ imeth objrtn PropertyList_im_gSetPropertyList(object self, object pl)
 	return old; 
 } 
 
+
+
+
+
 imeth objrtn PropertyList_im_gCopy(object self)
 { PropertyList_iv_t *iv = GetIVs(PropertyList, self);
 	object copy = oSuper(PropertyList_c, gCopy, self)(self); 
-	if (iv->iPropertyList) 
-		gSetPropertyList(copy, gDeepCopy(iv->iPropertyList)); 
+	object seq, strAssoc, intAssoc, val, list; 
+
+	if (iv->iPropertyList) { 
+		list = gNew(StringDictionary); 
+		for (seq = gSequence(iv->iPropertyList) ; strAssoc = gNext(seq) ; ) { 
+			intAssoc = gValue(strAssoc); 
+			val = gValue(intAssoc); 
+			if (gIntKey(intAssoc) && val) 
+				val = gDeepCopy(val); 
+			gAddStr(list, gStringKey(strAssoc), gNewWithIntObj(IntegerAssociation, gIntKey(intAssoc), val)); 
+		} 
+		gSetPropertyList(copy, list); 
+	} 
 	return copy; 
 } 
 
 
-#line 159 "PropertyList.c"
+#line 174 "PropertyList.c"
 
 objrtn	PropertyList_initialize(void)
 {
