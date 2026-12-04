@@ -338,14 +338,17 @@ extern	CRITICALSECTION  _CI_CS_;	/*  used during class initialization  */
 
 #define GetArg(type)	va_arg(_rest_, type)
 
+/*  These macros, and YIELD, ENABLE_THREADER and LOG_* below, are written
+    "if (...) {} else statement" so that an else following their use belongs
+    to the user's if and not to the macro's.  */
 #define ChkArg(obj, argn)						\
-	if (_CheckObjects_  &&  !IsObj(obj))				\
+	if (!_CheckObjects_  ||  IsObj(obj)) {} else			\
 		gInvalidObject(_LastGeneric_, argn, self)
 
 /*  gIsKindOf on a class asks whether it is a subclass, so the test is made
     on the argument's class: a class object is not an instance of argType.  */
 #define ChkArgTyp(obj, argn, argType)					\
-	if (_CheckObjects_)  {						\
+	if (!_CheckObjects_) {} else {					\
 		if (!IsObj(obj))					\
 			gInvalidObject(_LastGeneric_, argn, self);	\
 		if (argType)  {						\
@@ -356,10 +359,10 @@ extern	CRITICALSECTION  _CI_CS_;	/*  used during class initialization  */
 		}							\
 	}
 
-#define ChkArgNul(obj, argn)           if (obj)  ChkArg(obj, argn)
+#define ChkArgNul(obj, argn)           if (!(obj)) {} else ChkArg(obj, argn)
 
 #define ChkArgTypNul(obj, argn, argType) 	\
-	if (obj)  ChkArgTyp(obj, argn, argType)
+	if (!(obj)) {} else ChkArgTyp(obj, argn, argType)
 
 
 /*  Thread stuff  */
@@ -386,12 +389,12 @@ extern	char	*(*__dynace_handler_top)(void);
 extern	void	_start_threader(char *stkpos), _start_thread(void);
 
 #define INHIBIT_THREADER	_no_context_switch++
-#define ENABLE_THREADER		if (_no_context_switch) _no_context_switch--
+#define ENABLE_THREADER		if (!_no_context_switch) {} else _no_context_switch--
 
 #if 0  /*  Debugging or to disable Threads  */
 #define YIELD	
 #else
-#define YIELD	if (!_tick_count  &&  !_no_context_switch)  (*__dynace_yield)()
+#define YIELD	if (_tick_count  ||  _no_context_switch) {} else (*__dynace_yield)()
 #endif
 
 /*  On 64-bit Windows, longjmp unwinds the stack with RtlUnwindEx when the
@@ -782,12 +785,12 @@ extern	void	JavaScript_init_app(void);
 #define LOG_LEVEL_DEBUG	5
 #define LOG_LEVEL_ALL	6
 
-#define	LOG_ALL(logger, msg)	if (logger) gLoggerMessage(logger, LOG_LEVEL_ALL, __FILE__, __LINE__, msg)
-#define	LOG_DEBUG(logger, msg)	if (logger) gLoggerMessage(logger, LOG_LEVEL_DEBUG, __FILE__, __LINE__, msg)
-#define	LOG_INFO(logger, msg)	if (logger) gLoggerMessage(logger, LOG_LEVEL_INFO, __FILE__, __LINE__, msg)
-#define	LOG_WARN(logger, msg)	if (logger) gLoggerMessage(logger, LOG_LEVEL_WARN, __FILE__, __LINE__, msg)
-#define	LOG_ERROR(logger, msg)	if (logger) gLoggerMessage(logger, LOG_LEVEL_ERROR, __FILE__, __LINE__, msg)
-#define	LOG_FATAL(logger, msg)	if (logger) gLoggerMessage(logger, LOG_LEVEL_FATAL, __FILE__, __LINE__, msg)
+#define	LOG_ALL(logger, msg)	if (!(logger)) {} else gLoggerMessage(logger, LOG_LEVEL_ALL, __FILE__, __LINE__, msg)
+#define	LOG_DEBUG(logger, msg)	if (!(logger)) {} else gLoggerMessage(logger, LOG_LEVEL_DEBUG, __FILE__, __LINE__, msg)
+#define	LOG_INFO(logger, msg)	if (!(logger)) {} else gLoggerMessage(logger, LOG_LEVEL_INFO, __FILE__, __LINE__, msg)
+#define	LOG_WARN(logger, msg)	if (!(logger)) {} else gLoggerMessage(logger, LOG_LEVEL_WARN, __FILE__, __LINE__, msg)
+#define	LOG_ERROR(logger, msg)	if (!(logger)) {} else gLoggerMessage(logger, LOG_LEVEL_ERROR, __FILE__, __LINE__, msg)
+#define	LOG_FATAL(logger, msg)	if (!(logger)) {} else gLoggerMessage(logger, LOG_LEVEL_FATAL, __FILE__, __LINE__, msg)
 
 
 #if	defined(__WATCOMC__)  &&  defined(__cplusplus)
