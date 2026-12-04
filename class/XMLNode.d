@@ -759,6 +759,88 @@ imeth	gDispose, gDeepDispose()
 	return NULL;
 }
 
+/*  a copy of one node:  its own name and value, no links  */
+
+static	object	copy_node(object node)
+{
+	ivType	*iv = ivPtr(node);
+	object	n = gNew(ClassOf(node));
+	ivType	*niv = ivPtr(n);
+
+	niv->iType = iType;
+	niv->iName = iName ? strsave(iName) : NULL;
+	niv->iValue = iValue ? strsave(iValue) : NULL;
+	niv->iSelfClosing = iSelfClosing;
+	niv->iClosed = iClosed;
+	niv->iAllSpace = iAllSpace;
+	niv->iQuote = iQuote;
+	return n;
+}
+
+/*  a copy of one node and its attributes  */
+
+static	object	copy_with_attributes(object node)
+{
+	object	n = copy_node(node), a, na, pa = NULL;
+
+	for (a=ivPtr(node)->iAttributes ; a ; a=ivPtr(a)->iNextNode) {
+		na = copy_node(a);
+		ivPtr(na)->iParent = n;
+		if (pa) {
+			ivPtr(pa)->iNextNode = na;
+			ivPtr(na)->iPrevNode = pa;
+		} else
+			ivPtr(n)->iAttributes = na;
+		pa = na;
+	}
+	return n;
+}
+
+static	void	append_copy(object parent, object n)
+{
+	ivType	*piv = ivPtr(parent), *niv = ivPtr(n);
+
+	niv->iParent = parent;
+	if (niv->iPrevNode = piv->iLastChild)
+		ivPtr(piv->iLastChild)->iNextNode = n;
+	else
+		piv->iFirstChild = n;
+	piv->iLastChild = n;
+}
+
+/*  The copy is a node of its own, in no tree:  it shares nothing with the
+    original.  gCopy copies the node and its attributes, gDeepCopy also
+    everything below it.  (Done without recursion, as trees may be deep.)  */
+
+imeth	gCopy()
+{
+	return copy_with_attributes(self);
+}
+
+imeth	gDeepCopy()
+{
+	object	root = copy_with_attributes(self), s = self, c = root, n;
+
+	while (1) {
+		if (ivPtr(s)->iFirstChild) {
+			s = ivPtr(s)->iFirstChild;
+			append_copy(c, n = copy_with_attributes(s));
+			c = n;
+		} else {
+			while (s != self  &&  !ivPtr(s)->iNextNode) {
+				s = ivPtr(s)->iParent;
+				c = ivPtr(c)->iParent;
+			}
+			if (s == self)
+				break;
+			s = ivPtr(s)->iNextNode;
+			append_copy(ivPtr(c)->iParent, n = copy_with_attributes(s));
+			c = n;
+		}
+	}
+	return root;
+}
+
 cmeth	gNewDocument()
 {
 	object	n = gNew(super);

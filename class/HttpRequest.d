@@ -674,3 +674,11 @@ static int my_trace(CURL *handle, curl_infotype type, char *data, size_t size, v
   dump(text, stderr, (unsigned char *)data, size, config->trace_ascii);
   return 0;
 }
+
+/*  A copy would share the curl handle, the header list and the buffers, and
+    each would free them.  */
+
+imeth	gCopy, gDeepCopy ()
+{
+	return gShouldNotImplement(self, "Copy/DeepCopy");
+}

@@ -762,6 +762,85 @@ imeth objrtn XMLNode_im_gDispose(object self)
 	return NULL; 
 } 
 
+
+
+static object copy_node(object node) 
+{ 
+	ivType *iv = ivPtr(node); 
+	object n = gNew(ClassOf(node)); 
+	ivType *niv = ivPtr(n); 
+
+	niv->iType = iv->iType; 
+	niv->iName = iv->iName ? strsave(iv->iName) : NULL; 
+	niv->iValue = iv->iValue ? strsave(iv->iValue) : NULL; 
+	niv->iSelfClosing = iv->iSelfClosing; 
+	niv->iClosed = iv->iClosed; 
+	niv->iAllSpace = iv->iAllSpace; 
+	niv->iQuote = iv->iQuote; 
+	return n; 
+} 
+
+
+
+static object copy_with_attributes(object node) 
+{ 
+	object n = copy_node(node), a, na, pa = NULL; 
+
+	for (a=ivPtr(node)->iAttributes ; a ; a=ivPtr(a)->iNextNode) { 
+		na = copy_node(a); 
+		ivPtr(na)->iParent = n; 
+		if (pa) { 
+			ivPtr(pa)->iNextNode = na; 
+			ivPtr(na)->iPrevNode = pa; 
+		} else 
+			ivPtr(n)->iAttributes = na; 
+		pa = na; 
+	} 
+	return n; 
+} 
+
+static void append_copy(object parent, object n) 
+{ 
+	ivType *piv = ivPtr(parent), *niv = ivPtr(n); 
+
+	niv->iParent = parent; 
+	if (niv->iPrevNode = piv->iLastChild) 
+		ivPtr(piv->iLastChild)->iNextNode = n; 
+	else 
+		piv->iFirstChild = n; 
+	piv->iLastChild = n; 
+} 
+
+#line 815 "XMLNode.d"
+imeth objrtn XMLNode_im_gCopy(object self)
+{ 
+	return copy_with_attributes(self); 
+} 
+
+imeth objrtn XMLNode_im_gDeepCopy(object self)
+{ 
+	object root = copy_with_attributes(self), s = self, c = root, n; 
+
+	while (1) { 
+		if (ivPtr(s)->iFirstChild) { 
+			s = ivPtr(s)->iFirstChild; 
+			append_copy(c, n = copy_with_attributes(s)); 
+			c = n; 
+		} else { 
+			while (s != self && !ivPtr(s)->iNextNode) { 
+				s = ivPtr(s)->iParent; 
+				c = ivPtr(c)->iParent; 
+			} 
+			if (s == self) 
+				break; 
+			s = ivPtr(s)->iNextNode; 
+			append_copy(ivPtr(c)->iParent, n = copy_with_attributes(s)); 
+			c = n; 
+		} 
+	} 
+	return root; 
+} 
+
 cmeth objrtn XMLNode_cm_gNewDocument(object self)
 { 
 	object n = oSuper(XMLNode_c, gNew, self)(self); 
@@ -945,7 +1024,7 @@ imeth objrtn XMLNode_im_gSetNodeValue(object self, char *txt)
 	return self; 
 } 
 
-#line 949 "XMLNode.d"
+#line 1031 "XMLNode.d"
 static int char_ref(char *name, char *out) 
 { 
 	unsigned long v = 0; 
@@ -1125,7 +1204,7 @@ static void dump_value(object fp, char *p)
 	} 
 } 
 
-#line 1133 "XMLNode.d"
+#line 1215 "XMLNode.d"
 static void dump_guarded(object fp, char *p, int type) 
 { 
 	char prev = '\0'; 
@@ -1174,7 +1253,7 @@ PMETHOD objrtn dump_attribute_value(object self, object fp)
 } 
 
 
-#line 1185 "XMLNode.d"
+#line 1267 "XMLNode.d"
 PMETHOD void dump_xml(object self, int lvl, object fp, int next)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	object *stk = NULL; 
@@ -1260,7 +1339,7 @@ static int isAllSpace(char *s)
 #endif 
 
 
-#line 1269 "XMLNode.d"
+#line 1351 "XMLNode.d"
 imeth char * XMLNode_im_gName(object self)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	return iv->iName; 
@@ -1710,7 +1789,7 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 } 
 
 
-#line 1743 "XMLNode.d"
+#line 1825 "XMLNode.d"
 PMETHOD objrtn pXPath(object self, char *path)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	char name[128], *p, sub_attr[128], sub_val[128], quote; 
@@ -2049,7 +2128,7 @@ main(int argc, char *argv[])
 #else 
 
 
-#line 2079 "XMLNode.d"
+#line 2161 "XMLNode.d"
 	dom = gNewDocument(XMLNode); 
 	gAppendChild(dom, res=gCreateElement(XMLNode, "FatCat")); 
 	gSetAttribute(res, "COLOR", "Red"); 
@@ -2058,14 +2137,14 @@ main(int argc, char *argv[])
 #endif 
 
 
-#line 2085 "XMLNode.d"
+#line 2167 "XMLNode.d"
 	return 0; 
 } 
 
 #endif 
 
 
-#line 2069 "XMLNode.c"
+#line 2148 "XMLNode.c"
 
 objrtn	XMLNode_initialize(void)
 {
@@ -2131,11 +2210,13 @@ objrtn	XMLNode_initialize(void)
 	iMethodFor(XMLNode, gDisposeItem, XMLNode_im_gDisposeItem);
 	iMethodFor(XMLNode, gGetIntFromNode, XMLNode_im_gGetIntFromNode);
 	iMethodFor(XMLNode, gPrevious, XMLNode_im_gPrevious);
+	iMethodFor(XMLNode, gCopy, XMLNode_im_gCopy);
 	iMethodFor(XMLNode, gDeepDispose, XMLNode_im_gDispose);
 	iMethodFor(XMLNode, gSetNodeName, XMLNode_im_gSetNodeName);
 	iMethodFor(XMLNode, gGetName, XMLNode_im_gName);
 	iMethodFor(XMLNode, gDumpXML, XMLNode_im_gDumpXML);
 	iMethodFor(XMLNode, gXPath, XMLNode_im_gXPath);
+	iMethodFor(XMLNode, gDeepCopy, XMLNode_im_gDeepCopy);
 	iMethodFor(XMLNode, gStringValue, XMLNode_im_gStringValue);
 
 #undef	XMLNode_c

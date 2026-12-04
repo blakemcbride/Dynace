@@ -718,7 +718,16 @@ static int my_trace(CURL *handle, curl_infotype type, char *data, size_t size, v
 	return 0; 
 } 
 
-#line 722 "HttpRequest.c"
+
+
+
+imeth objrtn HttpRequest_im_gCopy(object self)
+{ 
+	return gShouldNotImplement(self, "Copy/DeepCopy"); 
+} 
+
+
+#line 731 "HttpRequest.c"
 
 objrtn	HttpRequest_initialize(void)
 {
@@ -746,8 +755,8 @@ objrtn	HttpRequest_initialize(void)
 	iMethodFor(HttpRequest, gSetSecure, HttpRequest_im_gSetSecure);
 	iMethodFor(HttpRequest, gInternetSetOption, HttpRequest_im_gInternetSetOption);
 	iMethodFor(HttpRequest, gSetContent, HttpRequest_im_gSetContent);
-	iMethodFor(HttpRequest, gGetResponseHeader, HttpRequest_im_gGetResponseHeader);
 	iMethodFor(HttpRequest, gGetResponseHeaders, HttpRequest_im_gGetResponseHeaders);
+	iMethodFor(HttpRequest, gGetResponseHeader, HttpRequest_im_gGetResponseHeader);
 	iMethodFor(HttpRequest, gInternetSetOptionDirect, HttpRequest_im_gInternetSetOptionDirect);
 	iMethodFor(HttpRequest, gSetOutputFileName, HttpRequest_im_gSetOutputFileName);
 	iMethodFor(HttpRequest, gGetErrorMessage, HttpRequest_im_gGetErrorMessage);
@@ -755,10 +764,12 @@ objrtn	HttpRequest_initialize(void)
 	iMethodFor(HttpRequest, gDispose, HttpRequest_im_gDispose);
 	iMethodFor(HttpRequest, gSetContentFromFile, HttpRequest_im_gSetContentFromFile);
 	iMethodFor(HttpRequest, gSetCertificate, HttpRequest_im_gSetCertificate);
+	iMethodFor(HttpRequest, gCopy, HttpRequest_im_gCopy);
 	iMethodFor(HttpRequest, gDeepDispose, HttpRequest_im_gDispose);
 	iMethodFor(HttpRequest, gGetResponse, HttpRequest_im_gGetResponse);
 	iMethodFor(HttpRequest, gSetAuth, HttpRequest_im_gSetAuth);
 	iMethodFor(HttpRequest, gSendRequest, HttpRequest_im_gSendRequest);
+	iMethodFor(HttpRequest, gDeepCopy, HttpRequest_im_gCopy);
 	iMethodFor(HttpRequest, gAddHeader, HttpRequest_im_gAddHeader);
 
 	HttpRequest_cv = GetCVs(HttpRequest);
