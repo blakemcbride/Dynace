@@ -216,8 +216,10 @@ int	verbose, existing, quiet;
 			if (!quiet)
 				fprintf(stderr, "cp:  path too long: %s/%s\n", fd, fi.name);
 			err = 1;
-		} else if (isDir(fpath))
-			copy_dir(fpath, tdir, verbose, existing, quiet);
+		} else if (isDir(fpath))  {
+			if (copy_dir(fpath, tdir, verbose, existing, quiet))
+				err = 1;	/*  a failure below is a failure  */
+		}
 		else  {
 			r = copy_file(fpath, tpath, verbose, existing);
 			if (r)  {

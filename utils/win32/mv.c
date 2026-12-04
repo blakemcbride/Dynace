@@ -67,6 +67,10 @@ char	*argv[];
 	
 	if (argc < 3)
 		usage();
+	if (strlen(argv[argc-1]) >= sizeof tmp)  {	/*  strip_path copies its last part into tmp  */
+		fprintf(stderr, "mv:  path too long: %s\n", argv[argc-1]);
+		return 1;
+	}
 	strip_path(tmp, argv[argc-1]);
 	if (!*tmp  ||  !strcmp(tmp, ".")  ||  !strcmp(tmp, ".."))
 		isdir = 1;

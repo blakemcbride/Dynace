@@ -164,9 +164,10 @@ int	verbose, existing, quiet;
 			sprintf(fpath, "%s%s", fd, fi.name);
 		else
 			sprintf(fpath, "%s/%s", fd, fi.name);
-		if (isDir(fpath))
-			copy_dir(fpath, tdir, verbose, existing, quiet);
-		else  {
+		if (isDir(fpath))  {
+			if (copy_dir(fpath, tdir, verbose, existing, quiet))
+				err = 1;	/*  a failure below is a failure  */
+		}  else  {
 			sprintf(tpath, "%s/%s", tdir, fi.name);
 			r = copy_file(fpath, tpath, verbose, existing);
 			if (r)  {
