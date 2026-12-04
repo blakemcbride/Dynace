@@ -1535,10 +1535,17 @@ static int parse_sub(char *name, int *sub_index, char *sub_attr, int *sub_op, ch
 
 	for (p=name ; *p ; p++) 
 		if (*p == '[') { 
-		char *ps; 
+		char *ps, q = 0; 
 		*p++ = '\0'; 
-		for (ps=sub ; *p && *p != ']' ; ) 
+
+		for (ps=sub ; *p && (*p != ']' || q) ; ) { 
+			if (q) { 
+				if (*p == q) 
+					q = 0; 
+			} else if (*p == '\'' || *p == '"') 
+				q = *p; 
 			*ps++ = *p++; 
+		} 
 		*ps = '\0'; 
 		elim_space(sub); 
 		if (isdigit(*sub)) { 
@@ -1663,10 +1670,10 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 } 
 
 
-#line 1693 "XMLNode.d"
+#line 1700 "XMLNode.d"
 PMETHOD objrtn pXPath(object self, char *path)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
-	char name[128], *p, sub_attr[128], sub_val[128]; 
+	char name[128], *p, sub_attr[128], sub_val[128], quote; 
 	object res=NULL, seq, obj, res2; 
 	int sub_type, sub_op=0, sub_index=0, index, dir, recurse; 
 
@@ -1684,7 +1691,13 @@ PMETHOD objrtn pXPath(object self, char *path)
 				path++; 
 			} 
 		} 
-		for (p=name ; *path && *path != '/' ;) { 
+
+		for (p=name, quote=0 ; *path && (*path != '/' || quote) ;) { 
+			if (quote) { 
+				if (*path == quote) 
+					quote = 0; 
+			} else if (*path == '\'' || *path == '"') 
+				quote = *path; 
 			if (p - name == sizeof(name) - 1) { 
 				if (res) 
 					gDispose(res); 
@@ -1834,22 +1847,36 @@ PMETHOD objrtn pXPath(object self, char *path)
 
 imeth objrtn XMLNode_im_gXPath(object self, char *path)
 { 
-	char *buf, *bp, *ep; 
+	char *buf, *bp, *ep, quote; 
 	object res=NULL, r; 
 
 	buf = (char *) malloc(3 * strlen(path) + 1); 
 	if (!buf) 
 		return NULL; 
-	for (bp=buf ; *path ; ) 
-		if (*path == ']' && path[1] == '[') { 
-		*bp++ = *path++; 
-		*bp++ = '/'; 
-		*bp++ = '.'; 
-	} else 
-		*bp++ = *path++; 
+
+	for (bp=buf, quote=0 ; *path ; ) { 
+		if (quote) { 
+			if (*path == quote) 
+				quote = 0; 
+		} else if (*path == '\'' || *path == '"') 
+			quote = *path; 
+		if (!quote && *path == ']' && path[1] == '[') { 
+			*bp++ = *path++; 
+			*bp++ = '/'; 
+			*bp++ = '.'; 
+		} else 
+			*bp++ = *path++; 
+	} 
 	*bp = '\0'; 
 	for (bp=buf ; *bp ; bp = ep) { 
-		ep = strchr(bp, '|'); 
+		for (ep=bp, quote=0 ; *ep && (*ep != '|' || quote) ; ep++) 
+			if (quote) { 
+			if (*ep == quote) 
+				quote = 0; 
+		} else if (*ep == '\'' || *ep == '"') 
+			quote = *ep; 
+		if (!*ep) 
+			ep = NULL; 
 		if (!ep) 
 			ep = bp + strlen(bp); 
 		else 
@@ -1971,7 +1998,7 @@ main(int argc, char *argv[])
 #else 
 
 
-#line 1998 "XMLNode.d"
+#line 2025 "XMLNode.d"
 	dom = gNewDocument(XMLNode); 
 	gAppendChild(dom, res=gCreateElement(XMLNode, "FatCat")); 
 	gSetAttribute(res, "COLOR", "Red"); 
@@ -1980,14 +2007,14 @@ main(int argc, char *argv[])
 #endif 
 
 
-#line 2004 "XMLNode.d"
+#line 2031 "XMLNode.d"
 	return 0; 
 } 
 
 #endif 
 
 
-#line 1991 "XMLNode.c"
+#line 2018 "XMLNode.c"
 
 objrtn	XMLNode_initialize(void)
 {

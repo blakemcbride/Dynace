@@ -1537,10 +1537,17 @@ static	int	parse_sub(char *name, int *sub_index, char *sub_attr, int *sub_op, ch
 	
 	for (p=name ; *p ; p++)
 		if (*p == '[') {
-			char	*ps;
+			char	*ps, q = 0;
 			*p++ = '\0';
-			for (ps=sub ; *p  &&  *p != ']' ; )
+			/*  a ] inside a quoted value belongs to the value  */
+			for (ps=sub ; *p  &&  (*p != ']'  ||  q) ; ) {
+				if (q) {
+					if (*p == q)
+						q = 0;
+				} else if (*p == '\''  ||  *p == '"')
+					q = *p;
 				*ps++ = *p++;
+			}
 			*ps = '\0';
 			elim_space(sub);
 			if (isdigit(*sub)) {
@@ -1692,7 +1699,7 @@ private	imeth	void	xpath_recurse(object *res2, char *name, int sub_type, char *s
 
 private	imeth	pXPath(char *path)
 {
-	char	name[128], *p, sub_attr[128], sub_val[128];
+	char	name[128], *p, sub_attr[128], sub_val[128], quote;
 	object	res=NULL, seq, obj, res2;
 	int	sub_type, sub_op=0, sub_index=0, index, dir, recurse;
 
@@ -1710,7 +1717,13 @@ private	imeth	pXPath(char *path)
 				path++;
 			}
 		}
-		for (p=name ; *path  &&  *path != '/' ;) {
+		/*  a / inside a quoted predicate value belongs to the value  */
+		for (p=name, quote=0 ; *path  &&  (*path != '/'  ||  quote) ;) {
+			if (quote) {
+				if (*path == quote)
+					quote = 0;
+			} else if (*path == '\''  ||  *path == '"')
+				quote = *path;
 			if (p - name == sizeof(name) - 1) {	//  segment too long; sub_attr & sub_val come from it
 				if (res)
 					gDispose(res);
@@ -1860,22 +1873,36 @@ private	imeth	pXPath(char *path)
 
 imeth	gXPath(char *path)
 {
-	char	*buf, *bp, *ep;
+	char	*buf, *bp, *ep, quote;
 	object	res=NULL, r;
 
 	buf = (char *) malloc(3 * strlen(path) + 1);
 	if (!buf)
 		return NULL;
-	for (bp=buf ; *path ; )
-		if (*path == ']'  &&  path[1] == '[') {
+	/*  ][ and | are syntax only outside a quoted predicate value  */
+	for (bp=buf, quote=0 ; *path ; ) {
+		if (quote) {
+			if (*path == quote)
+				quote = 0;
+		} else if (*path == '\''  ||  *path == '"')
+			quote = *path;
+		if (!quote  &&  *path == ']'  &&  path[1] == '[') {
 			*bp++ = *path++;
 			*bp++ = '/';
 			*bp++ = '.';
 		} else
 			*bp++ = *path++;
+	}
 	*bp = '\0';
 	for (bp=buf ; *bp ; bp = ep) {
-		ep = strchr(bp, '|');
+		for (ep=bp, quote=0 ; *ep  &&  (*ep != '|'  ||  quote) ; ep++)
+			if (quote) {
+				if (*ep == quote)
+					quote = 0;
+			} else if (*ep == '\''  ||  *ep == '"')
+				quote = *ep;
+		if (!*ep)
+			ep = NULL;
 		if (!ep)
 			ep = bp + strlen(bp);
 		else
