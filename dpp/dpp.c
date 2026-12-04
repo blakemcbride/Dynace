@@ -3387,6 +3387,19 @@ static	int	use_overload(const char *gname)
 	return AllowOverloads  ||  streq(gname, "vNew");
 }
 
+/*  A generic can be bound to only one method of a class.  A declaration
+    followed by its definition names the same method again, which is fine.
+    Returns 1 if generic g is bound to some other method.  */
+
+static	int	already_bound(char *g, char *bound, char *mname)
+{
+	if (!strcmp(bound, mname))
+		return 0;
+	vPrintf(stdoutStream, "Generic %s is already bound to another method of this class.\n", g);
+	ErrorCode = 1;
+	return 1;
+}
+
 static	void	method_syntax(object tkn, object generics, object olgens)
 {
 	if (tkn)  {
@@ -3800,6 +3813,7 @@ pp_method(object  tkn,
 	object	seq, obj;	/*  used for sequencing through generics  */
 	int	old;
 	int	oload = 0;	/*  1=overloaded generic (no arg checking)  */
+	int	olbound = 0;	/*  1=an overload alias is bound to this method  */
 	object	olpt=NULL;	/*  overloaded prototype   */
 	int	famf=0;		/*  1=at least 1 fixed argument method found */
 
@@ -3941,6 +3955,8 @@ pp_method(object  tkn,
 			g = gStringValue(obj);
 			if (!gFindStr(sgenerics, g))
 				gAddStr(sgenerics, g, gNewWithStr(String, mname));
+			else
+				already_bound(g, gStringValue(gFindValueStr(sgenerics, g)), mname);
 		}
 		generics = DEEPDISPOSE(generics);
 
@@ -3949,12 +3965,17 @@ pp_method(object  tkn,
 					      to have two signatures  */
 			scpy(olmname+1, sizeof olmname - 1, mname);
 		}
-		for (seq=gSequence(olgens) ; obj=gNext(seq) ; )  {
+		for (olbound=0, seq=gSequence(olgens) ; obj=gNext(seq) ; )  {
 			g = gStringValue(obj);
-			if (!gFindStr(sgenerics, g))
+			if (!gFindStr(sgenerics, g))  {
 				gAddStr(sgenerics, g, gNewWithStr(String, olmname));
+				olbound = 1;
+			} else if (!already_bound(g, gStringValue(gFindValueStr(sgenerics, g)), olmname))
+				olbound = 1;
 		}
 		olgens = DEEPDISPOSE(olgens);
+		if (!olbound)	/*  no generic needs the overload wrapper  */
+			*olmname = '\0';
 	
 		gPut(sobj, gNewToken(Token, type, 0L, 1));
 		gPut(sobj, gNewToken(Token, mname, 0L, 0));
