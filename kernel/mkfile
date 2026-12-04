@@ -35,3 +35,5 @@ reallynewgens:
 clean:VQ:
 	rm -f *.obj *.exe generics.* *.$O core *~ *.pdb
 
+
+$OBJ : $INCDIR/dynl.h

@@ -36,8 +36,10 @@ String.$O Array.$O : memalloc.h
 
 Array.$O : array2.h
 
-Array.$O CharacterArray.$O  ShortArray.$O UnsignedShortArray.$O LongArray.$O FloatArray.$O \
+Array.$O CharacterArray.$O  ShortArray.$O UnsignedShortArray.$O IntegerArray.$O LongArray.$O FloatArray.$O \
 	DoubleFloatArray.$O BitArray.$O ObjectArray.$O PointerArray.$O: array1.h
+
+$OBJ : $INCDIR/dynl.h
 
 memalloc.c : memalloc.d
 	cp memalloc.d memalloc.c

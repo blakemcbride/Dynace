@@ -56,8 +56,12 @@ $(OBJ) : $(OPTSTAMP) $(INCDIR)/dynl.h
 memalloc.c : memalloc.d
 	cp memalloc.d memalloc.c
 
+#  StackTracerWindows.d and HttpRequest.d aren't built here, but their .c
+#  files are kept in the tree for the systems that do build them, so they
+#  are regenerated too.  Their generics stay out of generics.h.
 newgens:
 	$(DPP) $(DPPOPTS) -p $(CLASSES) $(WINCLASSES) -h $(INCDIR)/generics.h
+	$(DPP) $(DPPOPTS) -p StackTracerWindows.d HttpRequest.d
 
 clean:
 	-rm -f *.obj *.exe generics.* main *.o core *~ *.pdb allok.unx

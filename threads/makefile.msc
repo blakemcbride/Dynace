@@ -42,3 +42,5 @@ clean :
 
 realclean : clean
 	-del /Q curlib.* 2>NUL
+
+$(OBJ) : $(INCDIR)\dynl.h

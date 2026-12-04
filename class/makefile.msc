@@ -65,14 +65,16 @@ $(INCDIR)\generics.h : $(CLASSES)
 memalloc.c : memalloc.d
 	copy /Y memalloc.d memalloc.c
 
-dict.obj set.obj setseq.obj strdict.obj intdict.obj : set1.h
+Dictionary.obj Set.obj SetSequence.obj StringDictionary.obj IntegerDictionary.obj : set1.h
 
-string.obj array.obj : memalloc.h
+String.obj Array.obj : memalloc.h
 
-array.obj : array2.h
+Array.obj : array2.h
 
-array.obj charary.obj  shortary.obj ushrtary.obj longary.obj floatary.obj \
-	dblary.obj bitary.obj objary.obj pntrary.obj: array1.h
+Array.obj CharacterArray.obj ShortArray.obj UnsignedShortArray.obj IntegerArray.obj LongArray.obj FloatArray.obj \
+	DoubleFloatArray.obj BitArray.obj ObjectArray.obj PointerArray.obj : array1.h
+
+$(OBJ) : $(INCDIR)\dynl.h
 
 newgens:
 	$(DPP) $(STRAT) -C -g $(INCDIR)/generics.h -p *.d -h $(INCDIR)\generics.h
