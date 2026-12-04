@@ -358,8 +358,13 @@ imeth	gKill : Kill (object self, int rtn)
 imeth	object	gDispose, gDeepDispose : Dispose (object self)
 {
 	INHIBIT_THREADER;
-	if (iStack_buf)
+	if (iStack_buf)  {
+		/*  the thread stays listed until del_tnr, and a GC before then
+		    (delete_wait allocates) scans the saved stacks  */
 		free(iStack_buf);
+		iStack_buf = NULL;
+		iStack_buf_size = iStack_size = 0;
+	}
 	if (iState == NEW_THREAD  ||  iState == RUNNING_THREAD)
 		stop_thread(iv);
 	else  {
