@@ -5305,6 +5305,11 @@ pp_decl_section(object	tkn,
 
 			*q = '\0';
 			n = get_var(var, start);
+			if (start == buf  &&  n == 1  &&  strchr(start, ':'))  {
+				/*  unnamed bit-field (unsigned : 0):  a type and no name  */
+				*var = '\0';
+				n = 2;
+			}
 			*q = c;
 			if (start == buf)
 				numsym = n;
@@ -5347,10 +5352,11 @@ static	int	get_var(char *var, char *buf)
 
 	*var = '\0';
 
-	/*  get rid of arguments to pointers to functions  */
+	/*  get rid of arguments to pointers to functions, array sizes and
+	    the width of a bit-field  */
 
 	for (p=buf ; *p ; ++p)
-		if (*p == ')'  &&  p[1] == ' '  &&  p[2] == '('  ||  *p == '[')  {
+		if (*p == ')'  &&  p[1] == ' '  &&  p[2] == '('  ||  *p == '['  ||  *p == ':')  {
 			sp = p;
 			save = *sp;
 			*sp = '\0';
