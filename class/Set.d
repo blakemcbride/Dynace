@@ -120,29 +120,30 @@ private	imeth	Set_copy(object self, int deep)
 	
 	iv2->iSize = iSize;
 	iv2->iTab = Tncalloc(NODE, iv2->iSize);
-	for (i=0 ; i != iv2->iSize ; ++i)  {
+	if (deep)
+		iv2->iNelm = 0;
+	for (i=0 ; i != iSize ; ++i)  {
 		NODE	n, n2, p;
 
-		for (n=iTab[i], p=NULL ; n ; p=n2, n=n->next)  {
-			n2 = new_node();
-			switch (deep)  {
-			case 0:
-			default:
+		for (n=iTab[i], p=NULL ; n ; n=n->next)
+			if (deep)  {
+				/*  A copied element may hash differently from its
+				    original (an object hashes by its address
+				    unless its class says otherwise), so it is
+				    added to the copy, not put in the same bucket.  */
+				object	e = deep == 1 ? gCopy(n->luk) : gDeepCopy(n->luk);
+
+				Set_Lookup(nobj, e, HT_ADD, 0, LTYPE, NULL);
+			}  else  {
+				n2 = new_node();
 				n2->luk = n->luk;
-				break;
-			case 1:
-				n2->luk = gCopy(n->luk);
-				break;
-			case 2:
-				n2->luk = gDeepCopy(n->luk);
-				break;
+				n2->next = NULL;
+				if (p)
+					p->next = n2;
+				else
+					iv2->iTab[i] = n2;
+				p = n2;
 			}
-			n2->next = NULL;
-			if (p)
-				p->next = n2;
-			else
-				iv2->iTab[i] = n2;
-		}
 	}
 	LEAVECRITICALSECTION(iCS);
 	return nobj;
