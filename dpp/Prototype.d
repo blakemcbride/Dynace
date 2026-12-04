@@ -100,20 +100,26 @@ static	void	remove_variable(char *buf, char *var)
 {
 	register int	i, vi = -1;
 	int	fp;  //  declaration is a function pointer
+	int	stop;	//  where the declarator's name can no longer be
 
-	/*  a ( before any array dimension or default value starts a function
-	    pointer (or pointer to array) declarator; one inside a dimension,
-	    as in char buf[sizeof(int)], does not  */
-	for (fp=i=0 ; buf[i]  &&  buf[i] != '['  &&  buf[i] != '='  &&  !fp ; i++)
-		if (buf[i] == '(')
-			fp = 1;
+	/*  A ( before any array dimension or default value starts a function
+	    pointer (or pointer to array) declarator when a * or ^ follows it,
+	    as in int (*fn)(int).  Otherwise it starts the parameter list of
+	    a function type, int fn(int), whose name is before it.  One
+	    inside a dimension, as in char buf[sizeof(int)], does neither.  */
+	for (fp=i=0 ; buf[i]  &&  buf[i] != '['  &&  buf[i] != '='  &&  buf[i] != '(' ; i++);
+	stop = i;
+	if (buf[i] == '(')  {
+		for (i++ ; buf[i] == ' ' ; i++);
+		fp = buf[i] == '*'  ||  buf[i] == '^';
+	}
 
 	if (fp) {  // var is function pointer
 		for ( ; buf[i] && !istart(buf[i]) ; i++);
 		if (buf[i])
 			vi = i;
-	} else 	/*  stop before an array dimension or default value (char buf[SIZE])  */
-		for (i=0 ; buf[i]  &&  buf[i] != '['  &&  buf[i] != '=' ; )
+	} else 	/*  stop before a parameter list, an array dimension or a default value (char buf[SIZE])  */
+		for (i=0 ; i < stop ; )
 			if (istart(buf[i]))  {
 				vi = i++;
 				while (buf[i]  &&  irest(buf[i]))

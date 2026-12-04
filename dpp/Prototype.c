@@ -119,20 +119,22 @@ static void remove_variable(char *buf, char *var)
 { 
 	register int i, vi = -1; 
 	int fp; 
+	int stop; 
 
-
-
-
-	for (fp=i=0 ; buf[i] && buf[i] != '[' && buf[i] != '=' && !fp ; i++) 
-		if (buf[i] == '(') 
-		fp = 1; 
+#line 110 "Prototype.d"
+	for (fp=i=0 ; buf[i] && buf[i] != '[' && buf[i] != '=' && buf[i] != '(' ; i++); 
+	stop = i; 
+	if (buf[i] == '(') { 
+		for (i++ ; buf[i] == ' ' ; i++); 
+		fp = buf[i] == '*' || buf[i] == '^'; 
+	} 
 
 	if (fp) { 
 		for ( ; buf[i] && !istart(buf[i]) ; i++); 
 		if (buf[i]) 
 			vi = i; 
 	} else 
-		for (i=0 ; buf[i] && buf[i] != '[' && buf[i] != '=' ; ) 
+		for (i=0 ; i < stop ; ) 
 		if (istart(buf[i])) { 
 		vi = i++; 
 		while (buf[i] && irest(buf[i])) 
@@ -314,7 +316,7 @@ static void print_args(ivType *iv, object ar)
 #endif 
 
 
-#line 297 "Prototype.d"
+#line 303 "Prototype.d"
 imeth objrtn Prototype_im_gSetArgs(object self, object ar)
 { Prototype_iv_t *iv = GetIVs(Prototype, self);
 	if (iv->iArgs) 
@@ -332,7 +334,7 @@ imeth objrtn Prototype_im_gSetArgs(object self, object ar)
 	print_args(iv, iv->iProto); 
 #endif 
 
-#line 313 "Prototype.d"
+#line 319 "Prototype.d"
 		return self; 
 } 
 
@@ -387,7 +389,7 @@ imeth int Prototype_im_gMatchNoError(object self, object mproto)
 #endif 
 
 
-#line 366 "Prototype.d"
+#line 372 "Prototype.d"
 		if (gCompare(miv->iRtn, iv->iRtn)) 
 		return 0; 
 
@@ -430,7 +432,7 @@ imeth int Prototype_im_gMatch(object self, object mproto)
 #endif 
 
 
-#line 407 "Prototype.d"
+#line 413 "Prototype.d"
 		if (gCompare(miv->iRtn, iv->iRtn)) { 
 		error = 1; 
 		vPrintf(stdoutStream, "Method %s and generic %s have different return types\n", 
@@ -476,7 +478,7 @@ imeth int Prototype_im_gMatch(object self, object mproto)
 				gStringValue(iv->iName)); 
 			break; 
 		} 
-#line 456 "Prototype.d"
+#line 462 "Prototype.d"
 		if (gCompare(marg, garg)) { 
 			error = 1; 
 			vPrintf(stdoutStream, "Method %s and generic %s have different argument types (%d)\n", 
@@ -551,7 +553,7 @@ imeth int Prototype_im_gHasInputArg(object self)
 } 
 
 
-#line 555 "Prototype.c"
+#line 557 "Prototype.c"
 
 objrtn	Prototype_initialize(void)
 {
