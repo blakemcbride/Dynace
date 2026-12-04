@@ -30,7 +30,10 @@
 
 
 
-defclass BufferedTempFile
+/*  A Stream, like File:  gPuts, gPutc and vPrintf work on it, and it can't
+    be copied (a copy would share the buffer and the temporary file).  */
+
+defclass BufferedTempFile : Stream
 {
 	char	*iBuffer;
 	/* the actual iBuffer is 1 byte longer than the stated iBuffer. */

@@ -57,7 +57,7 @@ typedef struct  _BufferedTempFile_iv_t  {
 }	BufferedTempFile_iv_t;
 
 
-#line 44 "BufferedTempFile.d"
+#line 47 "BufferedTempFile.d"
 #include <string.h> 
 
 #ifndef max 
@@ -65,13 +65,13 @@ typedef struct  _BufferedTempFile_iv_t  {
 #endif 
 
 
-#line 49 "BufferedTempFile.d"
+#line 52 "BufferedTempFile.d"
 #ifndef min 
 #define min(a,b) ((a) < (b) ? (a) : (b)) 
 #endif 
 
 
-#line 53 "BufferedTempFile.d"
+#line 56 "BufferedTempFile.d"
 PMETHOD objrtn BufferedTempFile_initVars(object self)
 { BufferedTempFile_iv_t *iv = GetIVs(BufferedTempFile, self);
 	iv->iBufSize = 1024; 
@@ -291,7 +291,13 @@ objrtn	BufferedTempFile_initialize(void)
 		return BufferedTempFile_c;
 	}
 	INHIBIT_THREADER;
-	BufferedTempFile_c = gNewClass(Class, "BufferedTempFile", sizeof(BufferedTempFile_iv_t), 0, END);
+	Stream_initialize();
+	if (BufferedTempFile_c)  {
+		ENABLE_THREADER;
+		LEAVECRITICALSECTION(cs);
+		return BufferedTempFile_c;
+	}
+	BufferedTempFile_c = gNewClass(Class, "BufferedTempFile", sizeof(BufferedTempFile_iv_t), 0, Stream, END);
 	cMethodFor(BufferedTempFile, gOpenTempFile, BufferedTempFile_cm_gOpenTempFile);
 	iMethodFor(BufferedTempFile, gFlush, BufferedTempFile_im_gFlush);
 	iMethodFor(BufferedTempFile, gRetreat, BufferedTempFile_im_gRetreat);
