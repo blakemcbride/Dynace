@@ -95,7 +95,7 @@ PMETHOD objrtn initParseInstance(object self, char *content, char *boundary)
 	strncat(boundaryBuf, boundary, sizeof(boundaryBuf) - 4); 
 	boundaryLen = strlen(boundaryBuf); 
 	while (!headerErr) { 
-		object headerNames, headerMap, bodyPart, seq, val; 
+		object headerNames, headerVals, lastVal, bodyPart, seq, seq2, val; 
 		int contentLen; 
 		char *bufPos; 
 
@@ -133,7 +133,8 @@ PMETHOD objrtn initParseInstance(object self, char *content, char *boundary)
 
 		bufPos = buf; 
 		headerNames = gNew(LinkObject); 
-		headerMap = gNew(StringDictionary); 
+		headerVals = gNew(LinkObject); 
+		lastVal = NULL; 
 		while (1) { 
 			char *headerEndPos, *headerVal, headerEndPosChar; 
 
@@ -144,12 +145,12 @@ PMETHOD objrtn initParseInstance(object self, char *content, char *boundary)
 					bufPos++; 
 				break; 
 			} 
-#line 100 "MultipartMime.d"
+#line 101 "MultipartMime.d"
 			if (!*bufPos) 
 				break; 
 			headerEndPos = strpbrk(bufPos, "\r\n"); 
 			if (!headerEndPos) { 
-				if (!strchr(bufPos, ':')) { 
+				if (!strchr(bufPos, ':') && !((*bufPos == ' ' || *bufPos == '\t') && lastVal)) { 
 					headerErr = 1; 
 					break; 
 				} 
@@ -158,15 +159,23 @@ PMETHOD objrtn initParseInstance(object self, char *content, char *boundary)
 			headerEndPosChar = *headerEndPos; 
 
 			*headerEndPos = '\0'; 
-			headerVal = strchr(bufPos, ':'); 
-			if (headerVal) { 
+			if ((*bufPos == ' ' || *bufPos == '\t') && lastVal) { 
+
+				while (*bufPos == ' ' || *bufPos == '\t') 
+					bufPos++; 
+				if (*bufPos) { 
+					if (gSize(lastVal)) 
+						gAppend(lastVal, (object) " "); 
+					gAppend(lastVal, (object) bufPos); 
+				} 
+			} else if (headerVal = strchr(bufPos, ':')) { 
 				*headerVal++ = '\0'; 
 				while (*headerVal == ' ') 
 					headerVal++; 
-				if (*headerVal != '\0') { 
-					gAddLast(headerNames, gNewWithStr(String, bufPos)); 
-					gAddStr(headerMap, bufPos, gNewWithStr(String, headerVal)); 
-				} 
+
+
+				gAddLast(headerNames, gNewWithStr(String, bufPos)); 
+				gAddLast(headerVals, lastVal = gNewWithStr(String, headerVal)); 
 			} 
 			bufPos = headerEndPosChar ? headerEndPos + 1 : headerEndPos; 
 			if (headerEndPosChar == '\r' && *bufPos == '\n') 
@@ -176,8 +185,13 @@ PMETHOD objrtn initParseInstance(object self, char *content, char *boundary)
 		if (!headerErr) { 
 
 			bodyPart = gNewMimeBodyPart(MimeBodyPart, bufPos); 
-			for (seq=gSequence(headerNames) ; val = gNext(seq) ; ) 
-				gAddHeader(bodyPart, gStringValue(val), gStringValue(gFindValueStr(headerMap, gStringValue(val)))); 
+			for (seq=gSequence(headerNames), seq2=gSequence(headerVals) ; val = gNext(seq) ; ) { 
+				object v = gNext(seq2); 
+
+				if (gSize(v)) 
+					gAddHeader(bodyPart, gStringValue(val), gStringValue(v)); 
+			} 
+			gDispose(seq2); 
 
 			gAddLast(iv->iBodyParts, bodyPart); 
 			curPos = endPos + boundaryLen; 
@@ -185,7 +199,7 @@ PMETHOD objrtn initParseInstance(object self, char *content, char *boundary)
 
 		free(buf); 
 		gDeepDispose(headerNames); 
-		gDeepDispose(headerMap); 
+		gDeepDispose(headerVals); 
 
 		if (!headerErr && *curPos == '-' && curPos[1] == '-') 
 			break; 
@@ -194,7 +208,7 @@ PMETHOD objrtn initParseInstance(object self, char *content, char *boundary)
 	return headerErr ? NULL : self; 
 } 
 
-#line 154 "MultipartMime.d"
+#line 168 "MultipartMime.d"
 static char *find_delimiter(char *content, char *from, char *delim, int dlen) 
 { 
 	char *p, *e; 
@@ -276,7 +290,7 @@ PMETHOD void resetString(object self, object *pobj, char *initValue)
 	*pobj = gNewWithStr(String, initValue ? initValue : ""); 
 } 
 
-#line 280 "MultipartMime.c"
+#line 294 "MultipartMime.c"
 
 objrtn	MultipartMime_initialize(void)
 {

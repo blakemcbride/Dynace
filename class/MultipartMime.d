@@ -44,7 +44,7 @@ private	imeth	initParseInstance(object self, char *content, char *boundary)
 	strncat(boundaryBuf, boundary, sizeof(boundaryBuf) - 4);
 	boundaryLen = strlen(boundaryBuf);
 	while (!headerErr) {
-		object headerNames, headerMap, bodyPart, seq, val;
+		object headerNames, headerVals, lastVal, bodyPart, seq, seq2, val;
 		int contentLen;
 		char *bufPos;
 		
@@ -82,7 +82,8 @@ private	imeth	initParseInstance(object self, char *content, char *boundary)
 		//process headers
 		bufPos = buf;
 		headerNames = gNew(LinkObject);
-		headerMap = gNew(StringDictionary);
+		headerVals = gNew(LinkObject);
+		lastVal = NULL;
 		while (1) {
 			char *headerEndPos, *headerVal, headerEndPosChar;
 
@@ -101,7 +102,7 @@ private	imeth	initParseInstance(object self, char *content, char *boundary)
 				break;
 			headerEndPos = strpbrk(bufPos, "\r\n");
 			if (!headerEndPos) {
-				if (!strchr(bufPos, ':')) {
+				if (!strchr(bufPos, ':')  &&  !((*bufPos == ' '  ||  *bufPos == '\t')  &&  lastVal)) {
 					headerErr = 1;
 					break;
 				}
@@ -110,15 +111,23 @@ private	imeth	initParseInstance(object self, char *content, char *boundary)
 			headerEndPosChar = *headerEndPos;
 			
 			*headerEndPos = '\0';
-			headerVal = strchr(bufPos, ':');
-			if (headerVal) {
+			if ((*bufPos == ' '  ||  *bufPos == '\t')  &&  lastVal) {
+				/*  a folded header:  the line continues the one before  */
+				while (*bufPos == ' '  ||  *bufPos == '\t')
+					bufPos++;
+				if (*bufPos) {
+					if (gSize(lastVal))
+						gAppend(lastVal, (object) " ");
+					gAppend(lastVal, (object) bufPos);
+				}
+			} else if (headerVal = strchr(bufPos, ':')) {
 				*headerVal++ = '\0';
 				while (*headerVal == ' ')
 					headerVal++;
-				if (*headerVal != '\0') {
-					gAddLast(headerNames, gNewWithStr(String, bufPos));
-					gAddStr(headerMap, bufPos, gNewWithStr(String, headerVal));
-				}
+				/*  each header keeps its own value, also when a
+				    name is repeated  */
+				gAddLast(headerNames, gNewWithStr(String, bufPos));
+				gAddLast(headerVals, lastVal = gNewWithStr(String, headerVal));
 			}
 			bufPos = headerEndPosChar ? headerEndPos + 1 : headerEndPos;
 			if (headerEndPosChar == '\r' && *bufPos == '\n')
@@ -128,8 +137,13 @@ private	imeth	initParseInstance(object self, char *content, char *boundary)
 		if (!headerErr) {
 			//process body content
 			bodyPart = gNewMimeBodyPart(MimeBodyPart, bufPos);
-			for (seq=gSequence(headerNames) ; val = gNext(seq) ; )
-				gAddHeader(bodyPart, gStringValue(val), gStringValue(gFindValueStr(headerMap, gStringValue(val))));
+			for (seq=gSequence(headerNames), seq2=gSequence(headerVals) ; val = gNext(seq) ; ) {
+				object	v = gNext(seq2);
+
+				if (gSize(v))	/*  a header with no value is dropped  */
+					gAddHeader(bodyPart, gStringValue(val), gStringValue(v));
+			}
+			gDispose(seq2);
 			
 			gAddLast(iBodyParts, bodyPart);
 			curPos = endPos + boundaryLen;
@@ -137,7 +151,7 @@ private	imeth	initParseInstance(object self, char *content, char *boundary)
 		
 		free(buf);
 		gDeepDispose(headerNames);
-		gDeepDispose(headerMap);
+		gDeepDispose(headerVals);
 		
 		if (!headerErr && *curPos == '-' && curPos[1] == '-')
 			break;
