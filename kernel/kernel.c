@@ -2586,7 +2586,8 @@ LOCAL	void	rebuild_free_list(Behavior_iv_t *cv, int is)
     tags the unreachable ones DOOMED (OBJ_MARKED with siz DOOMED_SIZ, which
     marking never produces).  A doomed object still passes IsObj, so a
     gGCDispose method may use another doomed object, but its serial number is
-    cleared so a WeakPointer no longer returns it.  dispose_doomed then runs
+    complemented so a WeakPointer no longer returns it.  It gets its own
+    number back when it is revived for its gGCDispose, which may keep it.  dispose_doomed then runs
     with the other threads going again, since gGCDispose methods may need
     locks they hold.  No thread can reach a doomed object, so only the GC
     touches it.  */
@@ -2616,7 +2617,7 @@ LOCAL	void	doom_unmarked(void)
 				} else if ((obj->tag & OBJ_USED)  &&  !cv->ncg)  {
 					obj->tag = OBJ_MARKED | (ALLOC_MASK & obj->tag);
 					obj->siz = DOOMED_SIZ;
-					obj->sn = 0;
+					obj->sn = ~obj->sn;
 				}
 			}
 		}
@@ -2699,6 +2700,7 @@ LOCAL	void	dispose_doomed(void)
 					dfun = imcPointer(c, gGCDispose);
 				obj->tag = OBJ_USED | (ALLOC_MASK & obj->tag);
 				obj->siz = 0;
+				obj->sn = ~obj->sn;
 				/*  gGCDispose may decline (Constant, a busy Pipe)  */
 				(*(object(*)(object))dfun)(obj);
 			}
