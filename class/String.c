@@ -1361,7 +1361,12 @@ imeth objrtn String_im_gRemoveMask(object self, char *inmask, char *text)
 
 cmeth ifun String_cm_gMaskFunction(object self, char ch)
 { 
-	return (ifun) String_cv->cMaskFun[(unsigned char) ch - MASK_BASE]; 
+
+
+	unsigned char c = (unsigned char) ch; 
+	unsigned char v = c < MASK_MAX ? String_cv->cMaskVal[c] : c; 
+
+	return v >= MASK_BASE ? (ifun) String_cv->cMaskFun[v - MASK_BASE] : (ifun) NULL; 
 } 
 
 imeth char String_im_gSetMaskFiller(object self, char ch)
@@ -1384,7 +1389,7 @@ imeth int String_im_gBufferSize(object self)
 } 
 
 
-#line 1388 "String.c"
+#line 1393 "String.c"
 
 objrtn	String_initialize(void)
 {

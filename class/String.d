@@ -1286,7 +1286,12 @@ imeth	gRemoveMask(char *inmask, char *text)
 
 cmeth	ifun	gMaskFunction(char ch)
 {
-	return (ifun) cMaskFun[(unsigned char) ch - MASK_BASE];
+	/*  the table is indexed by the mask character's internal code; a
+	    character that isn't a mask character has no function  */
+	unsigned char	c = (unsigned char) ch;
+	unsigned char	v = c < MASK_MAX ? cMaskVal[c] : c;
+
+	return v >= MASK_BASE ? (ifun) cMaskFun[v - MASK_BASE] : (ifun) NULL;
 }
 
 imeth	char	gSetMaskFiller(char ch)
