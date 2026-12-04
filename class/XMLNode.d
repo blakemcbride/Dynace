@@ -450,9 +450,14 @@ private	cmeth	object	parse_comment(InputStream *is, string *pstr)
 	}
 }
 
+/*  The declaration ends at the first > that is not inside a quoted literal
+    ("a>b.dtd"), the internal subset ([ ... ], whose declarations each end
+    with >) or a comment in the subset.  */
+
 private	cmeth	object	parse_doctype(InputStream *is, string *pstr, int c)
 {
 	char	*p, target[128];
+	int	quote = 0, depth = 0, comment = 0;
 
 	for (p=target ; isname(c) ;) {
 		if (p - target == sizeof(target) - 1)
@@ -468,7 +473,21 @@ private	cmeth	object	parse_doctype(InputStream *is, string *pstr, int c)
 	for (p=pstr->buf ; 1 ;) {
 		if (EOF == (c=GETC(is)))
 			return NULL;
-		if (c == '>') {
+		if (comment) {
+			if (c == '>'  &&  p - pstr->buf >= 2  &&  p[-1] == '-'  &&  p[-2] == '-')
+				comment = 0;
+		} else if (quote) {
+			if (c == quote)
+				quote = 0;
+		} else if (c == '"'  ||  c == '\'')
+			quote = c;
+		else if (c == '[')
+			depth++;
+		else if (c == ']'  &&  depth)
+			depth--;
+		else if (c == '-'  &&  depth  &&  p - pstr->buf >= 3  &&  p[-1] == '-'  &&  p[-2] == '!'  &&  p[-3] == '<')
+			comment = 1;
+		if (c == '>'  &&  !quote  &&  !depth) {
 			object	n = gNew(self);
 			ivType *niv = ivPtr(n);
 			niv->iType = DOCUMENT_TYPE_NODE;
