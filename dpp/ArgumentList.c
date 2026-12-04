@@ -93,7 +93,7 @@ static void process_word(char *word, object list, int noexpand)
 } 
 
 
-#define space(x) ((x) <= ' ') 
+#define space(x) ((unsigned char) (x) <= ' ') 
 
 static char *process_token(char *p, object list) 
 { 
