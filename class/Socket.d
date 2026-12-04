@@ -258,6 +258,7 @@ static	object	errorReturn(object obj, int e, char *msg)
 
 cmeth gProxyConnect(char *addr, int port, short int flag, char *proxy_addr, int proxy_port, char *proxy_user, char *proxy_pw)
 {
+	int	rc;
 	struct  hostent *he = NULL;
 	struct  sockaddr_in their_addr;   // server's address information
 	int     isip, hostip, isproxy = !!proxy_addr;
@@ -301,7 +302,26 @@ cmeth gProxyConnect(char *addr, int port, short int flag, char *proxy_addr, int 
 	else
 		their_addr.sin_addr = *((struct in_addr *)he->h_addr);
 
-	if (connect(sockfd, (struct sockaddr *)&their_addr, sizeof(struct sockaddr)) == SOCKET_ERROR) {
+	rc = connect(sockfd, (struct sockaddr *)&their_addr, sizeof(struct sockaddr));
+#if	!defined(_MSC_VER)
+	if (rc == SOCKET_ERROR  &&  errno == EINTR) {
+		/*  A signal interrupted the call but not the connection, which
+		    goes on.  It is done, or has failed, when the socket becomes
+		    writable.  */
+		struct pollfd	pfd;
+		int	err = 0;
+		socklen_t	len = sizeof err;
+
+		pfd.fd = sockfd;
+		pfd.events = POLLOUT;
+		do
+			pfd.revents = 0;
+		while (poll(&pfd, 1, -1) < 0  &&  errno == EINTR);
+		if (!getsockopt(sockfd, SOL_SOCKET, SO_ERROR, (void *) &err, &len)  &&  !err)
+			rc = 0;
+	}
+#endif
+	if (rc == SOCKET_ERROR) {
 		cError = 4;
 		sprintf(strBuf, "SOCKET_ERROR (cError=4) in gSocketConnect.");
 		updateErrorStr(strBuf);
@@ -1363,7 +1383,15 @@ imeth	gAccept()
 	int	flag = 0;
 #endif
 
-	newsock = accept(sockfd, (struct sockaddr *)&client_addr, (unsigned int *)&sin_size);
+	/*  A signal, or a client that gave up while it was queued, is no
+	    reason to stop accepting.  */
+	do
+		newsock = accept(sockfd, (struct sockaddr *)&client_addr, (unsigned int *)&sin_size);
+#if	!defined(_MSC_VER)
+	while (newsock == INVALID_SOCKET  &&  (errno == EINTR  ||  errno == ECONNABORTED));
+#else
+	while (0);
+#endif
 	if (newsock == INVALID_SOCKET) {
 #if	defined(_MSC_VER)
 		int	e = WSAGetLastError();
