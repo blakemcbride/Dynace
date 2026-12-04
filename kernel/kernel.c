@@ -154,7 +154,23 @@ static	__attribute__((noinline))	char	*stack_here(void)
 }
 #define	STACK_HERE(v)	stack_here()
 #else
-#define	STACK_HERE(v)	((char *) &(v))
+/*  The address of a parameter won't do:  with MSVC its home slot is above
+    the caller's return address, so the registers the caller saved on entry
+    (which may hold the only reference to an object) would lie below the
+    start of the scan.  A local of a function the caller calls is below the
+    caller's whole frame.  */
+#ifdef	_MSC_VER
+__declspec(noinline)
+#endif
+static	char	*stack_here(void)
+{
+	volatile char	here = 0;
+	char	*volatile p = (char *) &here;
+
+	return p;
+}
+#define	STACK_HERE(v)	stack_here()
+#define	SPILL_REGISTERS		/*  gGC saves the registers in its frame  */
 #endif
 
 //#define     ENABLE_CHECK_FREE_LIST   // for debugging
@@ -2789,6 +2805,14 @@ cmeth	objrtn	Dynace_cm_gGC(object self)
 	Behavior_iv_t	*cv;
 
 	char	*top = STACK_TOP();
+#ifdef	SPILL_REGISTERS
+	jmp_buf	regs;
+
+	/*  Put the callee-saved registers, which may hold the caller's only
+	    reference to an object, where the stack scan finds them.  */
+	if (setjmp(regs))
+		return self;
+#endif
 
 	if (!top)
 		gError(Dynace_c, "\nDynace: gGC can't locate this thread's stack.\n");
