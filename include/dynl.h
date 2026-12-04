@@ -677,17 +677,41 @@ extern object _catchKind(object *, object);
 
 extern	long	_SIG1, _SIG2;
 
+/*  The signature is volatile so that clearing it is never dropped as a
+    store to a variable about to go out of scope:  the handler search finds
+    contexts by reading the stack.  */
+
 typedef struct HandlerCtx_s {
-	long	sig1;
-	long	sig2;
+	volatile long	sig1;
+	volatile long	sig2;
 	object	(*rstrt)(object);
 	object	value;
 	jmp_buf unwind;
 }	HandlerCtx;
 
+/*  A handler is in effect while its HandlerCtx carries the signature, which
+    the end of the block clears.  Leaving the block any other way (break,
+    continue, goto, return) must clear it too, or a later signal would find
+    the dead handler and jump into a block that is no longer running.  With
+    gcc and clang that is automatic.  With other compilers, write
+    leaveHandling; before such a statement.  (A longjmp out of the block is
+    not covered by either.)  */
+
+#if defined(__GNUC__)  ||  defined(__clang__)
+static	__inline__	void	_dynace_ctx_end(HandlerCtx *c)
+{
+	c->sig1 = c->sig2 = 0;
+}
+#define	_DYNACE_CTX_ATTR	__attribute__((cleanup(_dynace_ctx_end)))
+#else
+#define	_DYNACE_CTX_ATTR
+#endif
+
+#define leaveHandling	(__ctx.sig1 = __ctx.sig2 = 0)
+
 #define withRestartHandling(fn)			\
 {						\
-    HandlerCtx __ctx;				\
+    HandlerCtx __ctx _DYNACE_CTX_ATTR;		\
     __ctx.sig1  = _SIG1;			\
     __ctx.sig2  = _SIG2;			\
     __ctx.rstrt = fn;				\
