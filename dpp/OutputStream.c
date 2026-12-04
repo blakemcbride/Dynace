@@ -88,10 +88,11 @@ typedef struct  _OutputStream_iv_t  {
 	object iCVars;
 	object iIVars;
 	object iCName;
+	int iSuperSave;
 }	OutputStream_iv_t;
 
 
-#line 72 "OutputStream.d"
+#line 73 "OutputStream.d"
 #include <ctype.h> 
 #include <stdarg.h> 
 #include <string.h> 
@@ -141,7 +142,7 @@ cmeth objrtn OutputStream_cm_gNewWithStrStr(object self, char *file, char *ifile
 #endif 
 
 
-#line 119 "OutputStream.d"
+#line 120 "OutputStream.d"
 	iv->iStream = file ? open_file(file, WMODE, 0) : (object) NULL; 
 	iv->iOutputList = gNew(LinkList); 
 	iv->iRLine = iv->iOLine = 1L; 
@@ -186,7 +187,7 @@ static int do_var_sub(ivType *iv)
 
 #ifdef CONVERT_SUPER 
 
-#line 167 "OutputStream.d"
+#line 168 "OutputStream.d"
 static objrtn make_arg(object frst, object lst, int *simple) 
 { 
 	object arg; 
@@ -208,12 +209,11 @@ static objrtn make_arg(object frst, object lst, int *simple)
 	return arg; 
 } 
 
-#line 192 "OutputStream.d"
+#line 193 "OutputStream.d"
 #define OUTT(t) if (tkn) gAddBefore(tkn, t); else gAddLast(iv->iOutputList, t) 
 
-
-
-static int convert_super(ivType *iv) 
+#line 203 "OutputStream.d"
+static int convert_super(ivType *iv, int mmode) 
 { 
 	object tkn; 
 	char *p, *pstr = NULL, *ppstr = NULL, *tp; 
@@ -293,7 +293,7 @@ static int convert_super(ivType *iv)
 
 
 
-		if (simple) { 
+		if (simple || !mmode) { 
 			t = gNewToken(Token, "oSuper", line, 0); 
 			OUTT(t); 
 
@@ -312,8 +312,16 @@ static int convert_super(ivType *iv)
 			t = gNewToken(Token, ",", line, 1); 
 			OUTT(t); 
 
+			if (!simple) { 
+				t = gNewToken(Token, "(", line, 0); 
+				OUTT(t); 
+			} 
 			for (t=gFirst(arg) ; t ; t=gNext(t)) 
 				OUTT(gCopy(t)); 
+			if (!simple) { 
+				t = gNewToken(Token, ")", line, 0); 
+				OUTT(t); 
+			} 
 
 			t = gNewToken(Token, ")", line, 0); 
 			OUTT(t); 
@@ -321,14 +329,23 @@ static int convert_super(ivType *iv)
 			t = gNewToken(Token, "(", line, 0); 
 			OUTT(t); 
 
+			if (!simple) { 
+				t = gNewToken(Token, "(", line, 0); 
+				OUTT(t); 
+			} 
 			while (t = gFirst(arg)) { 
 				gRemove(t); 
+				OUTT(t); 
+			} 
+			if (!simple) { 
+				t = gNewToken(Token, ")", line, 0); 
 				OUTT(t); 
 			} 
 
 			DISPOSE(arg); 
 
 		} else { 
+			iv->iSuperSave = 1; 
 			t = gNewToken(Token, "(", line, 0); 
 			OUTT(t); 
 
@@ -413,7 +430,7 @@ static int convert_super(ivType *iv)
 #endif 
 
 
-#line 397 "OutputStream.d"
+#line 421 "OutputStream.d"
 imeth int OutputStream_im_gFlush(object self)
 { OutputStream_iv_t *iv = GetIVs(OutputStream, self);
 	int i, pp, endif; 
@@ -427,11 +444,11 @@ imeth int OutputStream_im_gFlush(object self)
 		do_var_sub(iv); 
 
 #ifdef CONVERT_SUPER 
-		while (convert_super(iv)); 
+		while (convert_super(iv, 0)); 
 #endif 
 
 
-#line 413 "OutputStream.d"
+#line 437 "OutputStream.d"
 		tkn = gFirst(iv->iOutputList); 
 	if (tkn && iv->iILine && iv->iOLine != iv->iILine) 
 		if (iv->iILine > iv->iOLine && iv->iILine < iv->iOLine+5) 
@@ -503,11 +520,19 @@ imeth objrtn OutputStream_im_gFlushm(object self)
 	} 
 
 #ifdef CONVERT_SUPER 
-		while (convert_super(iv)); 
+		while (convert_super(iv, 1)); 
+	if (iv->iSuperSave) { 
+		iv->iSuperSave = 0; 
+		if (tkn = gFirst(iv->iOutputList)) { 
+			ADD(0, ";"); 
+			ADD(0, "_super_save_"); 
+			ADD(1, "object"); 
+		} 
+	} 
 #endif 
 
 
-#line 487 "OutputStream.d"
+#line 519 "OutputStream.d"
 		for (tkn=gFirst(iv->iOutputList) ; tkn ; tkn=gFirst(iv->iOutputList)) { 
 		iv->iILine = gLineNumber(tkn); 
 		if (iv->iILine && iv->iOLine != iv->iILine) { 
@@ -634,7 +659,7 @@ static int count_nl(char *s)
 
 imeth int OutputStream_im_gPuts(object self, char *str)
 { OutputStream_iv_t *iv = GetIVs(OutputStream, self);
-#line 617 "OutputStream.d"
+#line 649 "OutputStream.d"
 	if (IsObj((object) str)) 
 		str = gStringValue((object) str); 
 	iv->iOLine = -20L; 
@@ -671,7 +696,7 @@ imeth int OutputStream_im_vPrintf(object self, char *fmt, va_list _rest_)
 	return r; 
 } 
 
-#line 675 "OutputStream.c"
+#line 700 "OutputStream.c"
 
 static	int	OutputStream_ifm_vPrintf(object self, char *fmt, ...)
 {
@@ -685,7 +710,7 @@ static	int	OutputStream_ifm_vPrintf(object self, char *fmt, ...)
 
 
 
-#line 653 "OutputStream.d"
+#line 685 "OutputStream.d"
 imeth objrtn OutputStream_im_gSetOSVars(object self, object cname, object cvs, object ivs)
 { OutputStream_iv_t *iv = GetIVs(OutputStream, self);
 	if (iv->iCName != cname) 
@@ -729,7 +754,7 @@ imeth objrtn OutputStream_im_gForceLineDirective(object self)
 } 
 
 
-#line 733 "OutputStream.c"
+#line 758 "OutputStream.c"
 
 objrtn	OutputStream_initialize(void)
 {

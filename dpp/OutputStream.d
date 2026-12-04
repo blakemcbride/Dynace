@@ -66,6 +66,7 @@ defclass OutputStream  {
 	iCVars;			/*  class variables (a Set)	*/
 	iIVars;			/*  instance variables (a Set)	*/
 	iCName;			/*  class name			*/
+	int	iSuperSave;	/*  the method being written uses _super_save_  */
 };
 
 
@@ -193,7 +194,13 @@ static	objrtn	make_arg(object frst, object lst, int *simple)
 
 
 
-static	int	convert_super(ivType *iv)
+/*  mmode is 1 when a whole method is being flushed.  There the object of a
+    super that isn't a simple name is evaluated once, into _super_save_,
+    which gFlushm declares at the top of the method.  When lines are flushed
+    one at a time (class methods and other code) there is no place for the
+    declaration, so the expression is written twice, as a simple name is.  */
+
+static	int	convert_super(ivType *iv, int mmode)
 {
 	object	tkn;
 	char	*p, *pstr = NULL, *ppstr = NULL, *tp;
@@ -273,7 +280,7 @@ static	int	convert_super(ivType *iv)
 
 		/*  create desired code  */
 
-		if (simple)  {
+		if (simple  ||  !mmode)  {
 			t = gNewToken(Token, "oSuper", line, 0);
 			OUTT(t);
 
@@ -292,8 +299,16 @@ static	int	convert_super(ivType *iv)
 			t = gNewToken(Token, ",", line, 1);
 			OUTT(t);
 
+			if (!simple)  {
+				t = gNewToken(Token, "(", line, 0);
+				OUTT(t);
+			}
 			for (t=gFirst(arg) ; t ; t=gNext(t))
 				OUTT(gCopy(t));
+			if (!simple)  {
+				t = gNewToken(Token, ")", line, 0);
+				OUTT(t);
+			}
 
 			t = gNewToken(Token, ")", line, 0);
 			OUTT(t);
@@ -301,14 +316,23 @@ static	int	convert_super(ivType *iv)
 			t = gNewToken(Token, "(", line, 0);
 			OUTT(t);
 			
+			if (!simple)  {
+				t = gNewToken(Token, "(", line, 0);
+				OUTT(t);
+			}
 			while (t = gFirst(arg))  {
 				gRemove(t);
+				OUTT(t);
+			}
+			if (!simple)  {
+				t = gNewToken(Token, ")", line, 0);
 				OUTT(t);
 			}
 
 			DISPOSE(arg);
 
 		} else {
+			iSuperSave = 1;
 			t = gNewToken(Token, "(", line, 0);
 			OUTT(t);
 
@@ -407,7 +431,7 @@ imeth	int	gFlush()
 		do_var_sub(iv);
 
 #ifdef	CONVERT_SUPER
-	while (convert_super(iv));
+	while (convert_super(iv, 0));
 #endif
 
 	tkn = gFirst(iOutputList);
@@ -481,7 +505,15 @@ imeth	gFlushm()
 	}
 
 #ifdef	CONVERT_SUPER
-	while (convert_super(iv));
+	while (convert_super(iv, 1));
+	if (iSuperSave)  {
+		iSuperSave = 0;
+		if (tkn = gFirst(iOutputList))  {
+			ADD(0, ";");
+			ADD(0, "_super_save_");
+			ADD(1, "object");
+		}
+	}
 #endif
 
 	for (tkn=gFirst(iOutputList) ; tkn ; tkn=gFirst(iOutputList))  {
