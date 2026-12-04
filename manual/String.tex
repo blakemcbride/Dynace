@@ -1804,7 +1804,8 @@ indicate a starting point of the second to the last character in the string.
 Zero indicates to start at the beginning of the string.
 
 If @code{num} is negative, @code{-num} characters @emph{before} @code{beg}
-will be taken.
+will be taken.  In either direction, if there are fewer characters than
+asked for, those there are will be taken.
 
 The new @code{String} instance is returned.
 @example

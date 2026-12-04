@@ -977,6 +977,12 @@ imeth objrtn String_im_gSubString(object self, int beg, int num)
 	if (num < 0) { 
 		beg += num + 1; 
 		num = -num; 
+		if (beg < 0 && beg + num > 0) { 
+
+
+			num += beg; 
+			beg = 0; 
+		} 
 	} 
 
 	if (beg >= iv->iLen || beg < 0) 
@@ -1389,7 +1395,7 @@ imeth int String_im_gBufferSize(object self)
 } 
 
 
-#line 1393 "String.c"
+#line 1399 "String.c"
 
 objrtn	String_initialize(void)
 {

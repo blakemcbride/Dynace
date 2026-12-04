@@ -902,6 +902,12 @@ imeth	gSubString(int beg, int num)
 	if (num < 0)  {
 		beg += num + 1;
 		num = -num;
+		if (beg < 0  &&  beg + num > 0)  {
+			/*  fewer than that before beg:  take what there is,
+			    as a count that runs past the end does  */
+			num += beg;
+			beg = 0;
+		}
 	}
 
 	if (beg >= iLen  ||  beg < 0)
