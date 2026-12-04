@@ -4891,6 +4891,13 @@ imeth  gChangeValue(int a, char *b, ...)
 @}
 @end group
 @end example
+
+In a method processed by @code{dpp} the @code{_rest_} variable is
+supplied by @code{dpp} itself, so
+@code{MAKE_REST} and @code{RESET_REST} are not needed there.  @code{dpp}
+removes them from such a method, and @code{GetArg} may be used directly.
+They are still needed in an ordinary C function that takes a variable
+number of arguments.
 @sp 1
 See also:  @code{GetArg, RESET_REST}
 @end deffn

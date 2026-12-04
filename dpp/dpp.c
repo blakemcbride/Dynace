@@ -4307,6 +4307,7 @@ pp_body(char	*p,
 	int	bracelevel = 1;
 	char	*rest_arg;
 	long	line, lastline = -1, ppline = -1;  /*  ppline: last preprocessor line  */
+	int	drop_rest;	/*  dpp supplies _rest_ to this method  */
 
 	if (!tkn)
 		return;
@@ -4341,9 +4342,41 @@ pp_body(char	*p,
 		put_text(sobj, mclass, ";", 1);
 		put_text(sobj, mclass, "{", 1);
 	}
+	drop_rest = Strategy == 1 ? !!rest_arg : prototype  &&  gIsVarArg(prototype);
 			
 	while (bracelevel  &&  tkn  &&  (tkn = gNextToken(fobj)))  {
 		p = gStringValue(tkn);
+		/*  Where dpp supplies _rest_ to a method with a variable argument
+		    list, MAKE_REST(arg); and RESET_REST; (dynl.h) are not
+		    needed, and would declare or end it a second time  */
+		while (drop_rest  &&  (streq(p, "MAKE_REST")  ||  streq(p, "RESET_REST")))  {
+			int	depth = 0, args = *p == 'M';
+
+			DISPOSE(tkn);
+			if (!(tkn = gNextToken(fobj)))
+				break;
+			p = gStringValue(tkn);
+			if (args  &&  *p == '(')
+				do  {
+					if (*p == '(')
+						depth++;
+					else if (*p == ')')
+						depth--;
+					DISPOSE(tkn);
+					if (!(tkn = gNextToken(fobj)))
+						break;
+					p = gStringValue(tkn);
+				}  while (depth);
+			if (tkn  &&  *p == ';')  {
+				DISPOSE(tkn);
+				if (tkn = gNextToken(fobj))
+					p = gStringValue(tkn);
+			}
+			if (!tkn)
+				break;
+		}
+		if (!tkn)
+			break;
 		/*  A directive is one line (continuations are joined), and its
 		    first token starts with '#'.  A return in a macro body is
 		    left alone: its expression can't span the following lines.  */
