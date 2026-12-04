@@ -763,8 +763,17 @@ NO_SANITIZE_ADDRESS
 
 cmeth objrtn Thread_cm_gFindStr(object self, char *name)
 { 
+	object r; 
+
 	USE(self); 
-	return name ? gFindValueStr(Thread_cv->cThreads, name) : (Thread_cv->cCt ? Thread_cv->cCt->iObj : (object) NULL); 
+	if (!name) 
+		return Thread_cv->cCt ? Thread_cv->cCt->iObj : (object) NULL; 
+
+
+	INHIBIT_THREADER; 
+	r = gFindValueStr(Thread_cv->cThreads, name); 
+	ENABLE_THREADER; 
+	return r; 
 #if 0 
 	ivType *t, *s; 
 	PQ pq; 
@@ -786,7 +795,7 @@ cmeth objrtn Thread_cm_gFindStr(object self, char *name)
 #endif 
 
 
-#line 719 "Thread.d"
+#line 728 "Thread.d"
 } 
 
 imeth int Thread_im_gIntValue(object self)
@@ -1044,7 +1053,7 @@ int getch(void)
 #else 
 
 
-#line 975 "Thread.d"
+#line 984 "Thread.d"
 #include <sys/select.h> 
 #include <unistd.h> 
 #include <errno.h> 
@@ -1062,7 +1071,7 @@ int kbhit(void)
 	return select(STDIN_FILENO + 1, &fds, NULL, NULL, &tv) > 0; 
 } 
 
-#line 997 "Thread.d"
+#line 1006 "Thread.d"
 int getch(void) 
 { 
 	unsigned char c; 
@@ -1075,11 +1084,11 @@ int getch(void)
 #endif 
 
 
-#line 1008 "Thread.d"
+#line 1017 "Thread.d"
 #endif 
 
 
-#line 1010 "Thread.d"
+#line 1019 "Thread.d"
 imeth objrtn Thread_im_gCopy(object self)
 { 
 	return gShouldNotImplement(self, "Copy/DeepCopy"); 
@@ -1097,7 +1106,7 @@ static void init_class(void)
 	gMarkingMethod(CLASS, (ofun) MarkThreadStacks); 
 } 
 
-#line 1101 "Thread.c"
+#line 1110 "Thread.c"
 
 objrtn	Thread_initialize(void)
 {

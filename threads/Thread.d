@@ -695,8 +695,17 @@ static	void	_dynace_yield(void)
 
 cmeth	gFindStr, <vFind> (object self, char *name)
 {
+	object	r;
+
 	USE(self);
-	return name ? gFindValueStr(cThreads, name) : (cCt ? cCt->iObj : (object) NULL);
+	if (!name)
+		return cCt ? cCt->iObj : (object) NULL;
+	/*  The lookup dispatches, and a dispatch may switch threads.  A thread
+	    that ends meanwhile removes itself from cThreads.  */
+	INHIBIT_THREADER;
+	r = gFindValueStr(cThreads, name);
+	ENABLE_THREADER;
+	return r;
 #if 0
 	ivType	*t, *s;
 	PQ	pq;
