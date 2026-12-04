@@ -852,8 +852,13 @@ cmeth	gNewDocument()
 
 cmeth	gCreateElement(char *name)
 {
-	object	node = gNew(super);
-	ivType	*iv = ivPtr(node);
+	object	node;
+	ivType	*iv;
+
+	if (!name)
+		return NULL;	/*  an element must have a name  */
+	node = gNew(super);
+	iv = ivPtr(node);
 	iType = ELEMENT_NODE;
 	iName = strsave(name);
 	iClosed = 1;
@@ -865,7 +870,7 @@ cmeth	gCreateTextNode(char *text)
 	object	node = gNew(super);
 	ivType	*iv = ivPtr(node);
 	iType = TEXT_NODE;
-	iValue = strsave(text);
+	iValue = strsave(text ? text : "");	/*  the value is written out and compared  */
 	return node;
 }	
 
@@ -1000,6 +1005,8 @@ imeth	gDisposeItem()
 
 imeth	gSetNodeName(char *txt)
 {
+	if (!txt  &&  (iType == ELEMENT_NODE  ||  iType == ATTRIBUTE_NODE))
+		return NULL;	/*  these must have a name; it is left as it was  */
 	if (iName)
 		free(iName);
 	iName = strsave(txt);

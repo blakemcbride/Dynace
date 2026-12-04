@@ -852,8 +852,13 @@ cmeth objrtn XMLNode_cm_gNewDocument(object self)
 
 cmeth objrtn XMLNode_cm_gCreateElement(object self, char *name)
 { 
-	object node = oSuper(XMLNode_c, gNew, self)(self); 
-	ivType *iv = ivPtr(node); 
+	object node; 
+	ivType *iv; 
+
+	if (!name) 
+		return NULL; 
+	node = oSuper(XMLNode_c, gNew, self)(self); 
+	iv = ivPtr(node); 
 	iv->iType = ELEMENT_NODE; 
 	iv->iName = strsave(name); 
 	iv->iClosed = 1; 
@@ -865,7 +870,7 @@ cmeth objrtn XMLNode_cm_gCreateTextNode(object self, char *text)
 	object node = oSuper(XMLNode_c, gNew, self)(self); 
 	ivType *iv = ivPtr(node); 
 	iv->iType = TEXT_NODE; 
-	iv->iValue = strsave(text); 
+	iv->iValue = strsave(text ? text : ""); 
 	return node; 
 } 
 
@@ -1000,6 +1005,8 @@ imeth objrtn XMLNode_im_gDisposeItem(object self)
 
 imeth objrtn XMLNode_im_gSetNodeName(object self, char *txt)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
+	if (!txt && (iv->iType == ELEMENT_NODE || iv->iType == ATTRIBUTE_NODE)) 
+		return NULL; 
 	if (iv->iName) 
 		free(iv->iName); 
 	iv->iName = strsave(txt); 
@@ -1024,7 +1031,7 @@ imeth objrtn XMLNode_im_gSetNodeValue(object self, char *txt)
 	return self; 
 } 
 
-#line 1031 "XMLNode.d"
+#line 1038 "XMLNode.d"
 static int char_ref(char *name, char *out) 
 { 
 	unsigned long v = 0; 
@@ -1204,7 +1211,7 @@ static void dump_value(object fp, char *p)
 	} 
 } 
 
-#line 1215 "XMLNode.d"
+#line 1222 "XMLNode.d"
 static void dump_guarded(object fp, char *p, int type) 
 { 
 	char prev = '\0'; 
@@ -1253,7 +1260,7 @@ PMETHOD objrtn dump_attribute_value(object self, object fp)
 } 
 
 
-#line 1267 "XMLNode.d"
+#line 1274 "XMLNode.d"
 PMETHOD void dump_xml(object self, int lvl, object fp, int next)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	object *stk = NULL; 
@@ -1339,7 +1346,7 @@ static int isAllSpace(char *s)
 #endif 
 
 
-#line 1351 "XMLNode.d"
+#line 1358 "XMLNode.d"
 imeth char * XMLNode_im_gName(object self)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	return iv->iName; 
@@ -1789,7 +1796,7 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 } 
 
 
-#line 1825 "XMLNode.d"
+#line 1832 "XMLNode.d"
 PMETHOD objrtn pXPath(object self, char *path)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	char name[128], *p, sub_attr[128], sub_val[128], quote; 
@@ -2128,7 +2135,7 @@ main(int argc, char *argv[])
 #else 
 
 
-#line 2161 "XMLNode.d"
+#line 2168 "XMLNode.d"
 	dom = gNewDocument(XMLNode); 
 	gAppendChild(dom, res=gCreateElement(XMLNode, "FatCat")); 
 	gSetAttribute(res, "COLOR", "Red"); 
@@ -2137,14 +2144,14 @@ main(int argc, char *argv[])
 #endif 
 
 
-#line 2167 "XMLNode.d"
+#line 2174 "XMLNode.d"
 	return 0; 
 } 
 
 #endif 
 
 
-#line 2148 "XMLNode.c"
+#line 2155 "XMLNode.c"
 
 objrtn	XMLNode_initialize(void)
 {
