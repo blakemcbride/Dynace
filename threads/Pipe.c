@@ -477,8 +477,8 @@ objrtn	Pipe_initialize(void)
 	iMethodFor(Pipe, gLength, Pipe_im_gLength);
 	iMethodFor(Pipe, gWrite, Pipe_im_gWrite);
 	iMethodFor(Pipe, gEndOfStream, Pipe_im_gEndOfStream);
-	iMethodFor(Pipe, gAdvance, Pipe_im_gAdvance);
 	iMethodFor(Pipe, gSize, Pipe_im_gSize);
+	iMethodFor(Pipe, gAdvance, Pipe_im_gAdvance);
 	iMethodFor(Pipe, gDispose, Pipe_im_gDispose);
 	iMethodFor(Pipe, gName, Pipe_im_gName);
 	iMethodFor(Pipe, gGets, Pipe_im_gGets);

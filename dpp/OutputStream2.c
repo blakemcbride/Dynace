@@ -273,8 +273,8 @@ objrtn	OutputStream2_initialize(void)
 	iMethodFor(OutputStream2, gDispose, OutputStream2_im_gDispose);
 	iMethodFor(OutputStream2, gPut, OutputStream2_im_gPut);
 	iMethodFor(OutputStream2, gSLineDirective, OutputStream2_im_gSLineDirective);
-	iMethodFor(OutputStream2, gFlushm, OutputStream2_im_gFlushm);
 	iMethodFor(OutputStream2, gOpenStream2, OutputStream2_im_gOpenStream2);
+	iMethodFor(OutputStream2, gFlushm, OutputStream2_im_gFlushm);
 	ivMethodFor(OutputStream2, vPrintf, OutputStream2_im_vPrintf, OutputStream2_ifm_vPrintf);
 	iMethodFor(OutputStream2, gSetOSVars, OutputStream2_im_gSetOSVars);
 	iMethodFor(OutputStream2, gTLineDirective, OutputStream2_im_gTLineDirective);

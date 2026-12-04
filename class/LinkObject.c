@@ -215,8 +215,8 @@ objrtn	LinkObject_initialize(void)
 	iMethodFor(LinkObject, gAddFirst, LinkObject_im_gAddFirst);
 	iMethodFor(LinkObject, gInsertObjAt, LinkObject_im_gInsertObjAt);
 	iMethodFor(LinkObject, gPop, LinkObject_im_gPop);
-	iMethodFor(LinkObject, gFirst, LinkObject_im_gFirst);
 	iMethodFor(LinkObject, gPush, LinkObject_im_gAddFirst);
+	iMethodFor(LinkObject, gFirst, LinkObject_im_gFirst);
 	iMethodFor(LinkObject, gLast, LinkObject_im_gLast);
 	iMethodFor(LinkObject, gSequence, LinkObject_im_gSequence);
 	ivMethodFor(LinkObject, vGetValues, LinkObject_ivm_vGetValues, LinkObject_ifm_vGetValues);

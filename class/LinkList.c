@@ -369,8 +369,8 @@ objrtn	LinkList_initialize(void)
 	iMethodFor(LinkList, gDisposeFirst, LinkList_im_gDisposeFirst);
 	iMethodFor(LinkList, gDeepDisposeAllNodes, LinkList_im_gDeepDisposeAllNodes);
 	iMethodFor(LinkList, gEnterCriticalSection, LinkList_im_gEnterCriticalSection);
-	iMethodFor(LinkList, gDeepDisposeFirst, LinkList_im_gDeepDisposeFirst);
 	iMethodFor(LinkList, gFirst, LinkList_im_gFirst);
+	iMethodFor(LinkList, gDeepDisposeFirst, LinkList_im_gDeepDisposeFirst);
 	iMethodFor(LinkList, gDispose, LinkList_im_gDispose);
 	iMethodFor(LinkList, gLast, LinkList_im_gLast);
 	iMethodFor(LinkList, gDeepDisposeLast, LinkList_im_gDeepDisposeLast);

@@ -360,8 +360,8 @@ objrtn	Link_initialize(void)
 	iMethodFor(Link, gMoveAfter, Link_im_gMoveAfter);
 	iMethodFor(Link, gList, Link_im_gList);
 	iMethodFor(Link, gNext, Link_im_gNext);
-	iMethodFor(Link, gAddBefore, AddBefore);
 	iMethodFor(Link, gDispose, Link_im_gDispose);
+	iMethodFor(Link, gAddBefore, AddBefore);
 	iMethodFor(Link, gChangePrevious, Link_im_gChangePrevious);
 	iMethodFor(Link, gMoveBefore, Link_im_gMoveBefore);
 	iMethodFor(Link, gMoveEnd, Link_im_gMoveEnd);

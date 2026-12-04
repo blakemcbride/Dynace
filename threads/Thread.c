@@ -1151,8 +1151,8 @@ objrtn	Thread_initialize(void)
 	iMethodFor(Thread, gReleaseSemaphore, Thread_im_gReleaseSemaphore);
 	iMethodFor(Thread, gCopy, Thread_im_gCopy);
 	iMethodFor(Thread, gDeepDispose, Dispose);
-	iMethodFor(Thread, gDeepCopy, Thread_im_gCopy);
 	iMethodFor(Thread, gWaitFor, Thread_im_gWaitFor);
+	iMethodFor(Thread, gDeepCopy, Thread_im_gCopy);
 
 	Thread_cv = GetCVs(Thread);
 

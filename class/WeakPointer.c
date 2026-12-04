@@ -190,8 +190,8 @@ objrtn	WeakPointer_initialize(void)
 	}
 	INHIBIT_THREADER;
 	WeakPointer_c = gNewClass(Class, "WeakPointer", sizeof(WeakPointer_iv_t), 0, END);
-	cMethodFor(WeakPointer, gNewWithObj, WeakPointer_cm_gNewWithObj);
 	cMethodFor(WeakPointer, gNewWithPtr, WeakPointer_cm_gNewWithPtr);
+	cMethodFor(WeakPointer, gNewWithObj, WeakPointer_cm_gNewWithObj);
 	cvMethodFor(WeakPointer, vNew, WeakPointer_cvm_gNewWithPtr, _WeakPointer_cvm_gNewWithPtr);
 	iMethodFor(WeakPointer, gCompare, WeakPointer_im_gCompare);
 	iMethodFor(WeakPointer, gPointerValue, WeakPointer_im_gPointerValue);

@@ -327,8 +327,8 @@ objrtn	Semaphore_initialize(void)
 	iMethodFor(Semaphore, gGCDispose, Semaphore_im_gGCDispose);
 	iMethodFor(Semaphore, gCopy, Semaphore_im_gCopy);
 	iMethodFor(Semaphore, gDeepDispose, Semaphore_im_gDispose);
-	iMethodFor(Semaphore, gDeepCopy, Semaphore_im_gCopy);
 	iMethodFor(Semaphore, gWaitFor, Semaphore_im_gWaitFor);
+	iMethodFor(Semaphore, gDeepCopy, Semaphore_im_gCopy);
 
 	Semaphore_cv = GetCVs(Semaphore);
 
