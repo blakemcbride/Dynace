@@ -497,7 +497,7 @@ PMETHOD objrtn Set_Lookup(object self, object luk, int mode, int deep, int type,
 
 
 { Set_iv_t *iv = GetIVs(Set, self);
-	NODE e, laste=NULL, newe; 
+	NODE e, laste=NULL; 
 	unsigned idx; 
 	int i=0, added=0; 
 	struct _Object_iv_t * volatile ret; 
@@ -603,40 +603,8 @@ PMETHOD objrtn Set_Lookup(object self, object luk, int mode, int deep, int type,
 				return deep ? self : (object) ret; 
 			} 
 			break; 
-		} else if (i > 0) { 
-			if (mode != HT_ADD && mode != HT_FINDADD) { 
-				LEAVECRITICALSECTION(iv->iCS); 
-				return(NULL); 
-			} 
-			newe = new_node(); 
-			switch (type) { 
-				case 0: 
-				default: 
-				newe->luk = luk; 
-				break; 
-				case 1: 
-				newe->luk = gNewWithObjObj(ObjectAssociation, luk, value); 
-				break; 
-				case 2: 
-				newe->luk = gNewWithStrObj(StringAssociation, (char *) luk, value); 
-				break; 
-
-
-
-				case 4: 
-				newe->luk = gNewWithIntObj(IntegerAssociation, *((int *) luk), value); 
-				break; 
-			} 
-			newe->next = e; 
-			if (laste) 
-				laste->next = newe; 
-			else 
-				iv->iTab[idx] = newe; 
-			e = newe; 
-			++iv->iNelm; 
-			added = 1; 
-			break; 
 		} else { 
+#line 556 "Set.d"
 			laste = e; 
 			e = e->next; 
 		} 
@@ -663,7 +631,7 @@ static void class_init(void)
 	INITIALIZECRITICALSECTION(Set_cv->cCS); 
 } 
 
-#line 667 "Set.c"
+#line 635 "Set.c"
 
 objrtn	Set_initialize(void)
 {

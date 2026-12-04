@@ -443,7 +443,7 @@ imeth	gLookup : Set_Lookup (luk, int mode, int deep, int type, value)
 		    3=ShortDictionary, 4=IntegerDictionary */
    	     	/*  0=no, 1=1 level, 2=deep	*/
 {
-	NODE	e, laste=NULL, newe;
+	NODE	e, laste=NULL;
 	unsigned	 idx;
 	int	i=0, added=0;
 	struct _Object_iv_t * volatile ret;
@@ -547,40 +547,12 @@ imeth	gLookup : Set_Lookup (luk, int mode, int deep, int type, value)
 				return deep ? self : (object) ret;
 			}  
 			break;
-		}  else if (i > 0)  {
-			if (mode != HT_ADD  &&  mode != HT_FINDADD) {
-				LEAVECRITICALSECTION(iCS);
-				return(NULL);
-			}
-			newe = new_node();
-			switch (type)  {
-			case 0:
-			default:
-				newe->luk = luk;
-				break;
-			case 1:
-				newe->luk = gNewWithObjObj(ObjectAssociation, luk, value);
-				break;
-			case 2:
-				newe->luk = gNewWithStrObj(StringAssociation, (char *) luk, value);
-				break;
-//			case 3:
-//				newe->luk = gNewWithIntObj(ShortAssociation, *((int *) luk), value);
-//				break;
-			case 4:
-				newe->luk = gNewWithIntObj(IntegerAssociation, *((int *) luk), value);
-				break;
-			}
-			newe->next = e;
-			if (laste)
-				laste->next = newe;
-			else
-				iTab[idx] = newe;
-			e = newe;
-			++iNelm;
-			added = 1;
-			break;
 		}  else	 {
+			/*  The chain is searched to its end, and a new element
+			    goes there.  It can't be kept sorted to stop early:
+			    objects of different classes compare by address and
+			    those of one class by value, which together is no
+			    order at all.  */
 			laste =	e;
 			e = e->next;
 		}
