@@ -5267,14 +5267,21 @@ pp_decl_section(object	tkn,
 		return tkn;
 	}
 
+	/*  The declaration runs to its semicolon.  A struct, union or enum
+	    body in it has braces and semicolons of its own.  */
 	SCPY(buf, p);
+	depth = *p == '{';
 	DISPOSE(tkn);
 	while (1)  {
 		if (tkn = gNextToken(fobj))
 			p = gStringValue(tkn);
 		else
 			break;
-		if (*p == ';'  ||  *p == '}')
+		if (*p == '{')
+			depth++;
+		else if (depth  &&  *p == '}')
+			depth--;
+		else if (!depth  &&  (*p == ';'  ||  *p == '}'))
 			break;
 		SCAT(buf, " ");
 		SCAT(buf, p);
@@ -5351,6 +5358,13 @@ static	int	get_var(char *var, char *buf)
 	int	numsym = 0;
 
 	*var = '\0';
+
+	/*  the declarator follows a struct, union or enum body, which makes
+	    the declaration one with a type  */
+	if (p = strrchr(buf, '}'))  {
+		buf = p + 1;
+		numsym = 2;
+	}
 
 	/*  get rid of arguments to pointers to functions, array sizes and
 	    the width of a bit-field  */
