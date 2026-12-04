@@ -57,8 +57,12 @@ ifdef WINE
 	mv $(TARGET).exe $(TARGET)
 endif
 
-generics.h : $(CLASSES)
-	$(BINDIR)/dpp -g -t -h -p $?
+# The steps below share generics.h and the .c files dpp writes, so they are
+# ordered, one after the other, for a parallel make (make -j) as well.
+generics.h : generics.1 $(CLASSES)
+	$(BINDIR)/dpp -g -t -h -p $(CLASSES)
+
+$(OBJS) $(CLASSES:.d=.c) : generics.h
 
 generics.c : generics.h
 	$(BINDIR)/dpp -g -c
