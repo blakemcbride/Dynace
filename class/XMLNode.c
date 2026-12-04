@@ -110,7 +110,9 @@ PMETHOD objrtn parse_cdata(object self, InputStream *is, string *pstr);
 static void set_error(InputStream *is); 
 
 
-#define isname(x) (isalnum(x) || (x) == '-' || (x) == '_' || (x) == '.' || (x) == ':') 
+
+
+#define isname(x) ((x) >= 0x80 || (x) >= 0 && isalnum(x) || (x) == '-' || (x) == '_' || (x) == '.' || (x) == ':') 
 
 
 cmeth objrtn XMLNode_cm_gParseFile(object self, char *file, long *line, long *col, long *pos)
@@ -173,7 +175,7 @@ cmeth objrtn XMLNode_cm_gParseString(object self, char *str, long *line, long *c
 	return r; 
 } 
 
-#line 168 "XMLNode.d"
+#line 170 "XMLNode.d"
 #define CHECK_SIZE if ((size_t) (p - pstr->buf) >= pstr->sz - 3) { size_t off = p - pstr->buf; if (pstr->sz > ((size_t) -1) / 2) gError(Dynace, "XMLNode: text too large\n"); pstr->sz *= 2; pstr->buf = Tnrealloc(char, pstr->sz, pstr->buf); p = pstr->buf + off; } 
 
 
@@ -459,7 +461,7 @@ PMETHOD objrtn parse_comment(object self, InputStream *is, string *pstr)
 	} 
 } 
 
-#line 457 "XMLNode.d"
+#line 459 "XMLNode.d"
 PMETHOD objrtn parse_doctype(object self, InputStream *is, string *pstr, int c)
 { 
 	char *p, target[128]; 
@@ -715,7 +717,7 @@ PMETHOD objrtn parse_attributes(object self, int c, InputStream *is, object owne
 	return s; 
 } 
 
-#line 716 "XMLNode.d"
+#line 718 "XMLNode.d"
 static object splice_list(object list, object rest) 
 { 
 	object t = list; 
@@ -943,7 +945,7 @@ imeth objrtn XMLNode_im_gSetNodeValue(object self, char *txt)
 	return self; 
 } 
 
-#line 947 "XMLNode.d"
+#line 949 "XMLNode.d"
 static int char_ref(char *name, char *out) 
 { 
 	unsigned long v = 0; 
@@ -1123,7 +1125,7 @@ static void dump_value(object fp, char *p)
 	} 
 } 
 
-#line 1131 "XMLNode.d"
+#line 1133 "XMLNode.d"
 static void dump_guarded(object fp, char *p, int type) 
 { 
 	char prev = '\0'; 
@@ -1172,7 +1174,7 @@ PMETHOD objrtn dump_attribute_value(object self, object fp)
 } 
 
 
-#line 1183 "XMLNode.d"
+#line 1185 "XMLNode.d"
 PMETHOD void dump_xml(object self, int lvl, object fp, int next)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	object *stk = NULL; 
@@ -1258,7 +1260,7 @@ static int isAllSpace(char *s)
 #endif 
 
 
-#line 1267 "XMLNode.d"
+#line 1269 "XMLNode.d"
 imeth char * XMLNode_im_gName(object self)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	return iv->iName; 
@@ -1597,7 +1599,7 @@ static int parse_sub(char *name, int *sub_index, char *sub_attr, int *sub_op, ch
 				*sub_op = OPR_NONE; 
 				sub_type = SUB_ATTR; 
 			} 
-		} else if (isname(*sub)) { 
+		} else if (isname((unsigned char) *sub)) { 
 			for (ps=sub, p=sub_attr ; *ps && *ps != '=' && *ps != '!' ; ) 
 				*p++ = *ps++; 
 			*p = '\0'; 
@@ -1686,7 +1688,7 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 } 
 
 
-#line 1719 "XMLNode.d"
+#line 1721 "XMLNode.d"
 PMETHOD objrtn pXPath(object self, char *path)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	char name[128], *p, sub_attr[128], sub_val[128], quote; 
@@ -2014,7 +2016,7 @@ main(int argc, char *argv[])
 #else 
 
 
-#line 2044 "XMLNode.d"
+#line 2046 "XMLNode.d"
 	dom = gNewDocument(XMLNode); 
 	gAppendChild(dom, res=gCreateElement(XMLNode, "FatCat")); 
 	gSetAttribute(res, "COLOR", "Red"); 
@@ -2023,14 +2025,14 @@ main(int argc, char *argv[])
 #endif 
 
 
-#line 2050 "XMLNode.d"
+#line 2052 "XMLNode.d"
 	return 0; 
 } 
 
 #endif 
 
 
-#line 2034 "XMLNode.c"
+#line 2036 "XMLNode.c"
 
 objrtn	XMLNode_initialize(void)
 {

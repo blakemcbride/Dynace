@@ -91,7 +91,9 @@ private	cmeth	object	parse_cdata(InputStream *is, string *pstr);
 static	void	set_error(InputStream *is);
 
 
-#define	isname(x)	(isalnum(x)  ||  (x) == '-'  ||  (x) == '_'  ||  (x) == '.'  ||  (x) == ':')
+/*  A byte of 0x80 or more is part of a UTF-8 character, which a name may
+    contain.  (x may be EOF.)  */
+#define	isname(x)	((x) >= 0x80  ||  (x) >= 0  &&  isalnum(x)  ||  (x) == '-'  ||  (x) == '_'  ||  (x) == '.'  ||  (x) == ':')
 
 
 cmeth	gParseFile(char *file, long *line, long *col, long *pos)
@@ -1602,7 +1604,7 @@ static	int	parse_sub(char *name, int *sub_index, char *sub_attr, int *sub_op, ch
 					*sub_op = OPR_NONE;
 					sub_type = SUB_ATTR;
 				}
-			} else if (isname(*sub)) {
+			} else if (isname((unsigned char) *sub)) {
 				for (ps=sub, p=sub_attr ; *ps  &&  *ps != '='  &&  *ps != '!' ; )
 					*p++ = *ps++;
 				*p = '\0';
