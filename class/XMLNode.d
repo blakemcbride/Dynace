@@ -1647,26 +1647,40 @@ private	imeth	void	xpath_recurse(object *res2, char *name, int sub_type, char *s
 	struct	{
 		object	node;
 		int	index;
+		object	last;
 	}	*stk = NULL;
+	object	last = NULL;	/*  last() candidate among the current siblings  */
 	
 	while (1) {
 		while (self  &&  iType != ELEMENT_NODE)
 			if (self = iNextNode)
 				iv = ivsPtr;
 		if (!self) {
+			/*  end of a group of siblings  */
+			if (last) {
+				if (!*res2)
+					*res2 = gNew(LinkObject);
+				gAddLast(*res2, last);
+				last = NULL;
+			}
 			if (!sp)
 				break;
 			sp--;
 			self = stk[sp].node;
 			index = stk[sp].index;
+			last = stk[sp].last;
 			if (self)
 				iv = ivsPtr;
 			continue;
 		}
 		if (pValidNode(self, name, sub_type, sub_val, index, sub_index, sub_op, sub_attr)) {
-			if (!*res2)
-				*res2 = gNew(LinkObject);
-			gAddLast(*res2, self);
+			if (sub_type == SUB_LAST)
+				last = self;
+			else {
+				if (!*res2)
+					*res2 = gNew(LinkObject);
+				gAddLast(*res2, self);
+			}
 		}
 		if (pNameMatch(self, name))
 			index++;
@@ -1674,15 +1688,23 @@ private	imeth	void	xpath_recurse(object *res2, char *name, int sub_type, char *s
 			if (sp == ssz) {
 				int	nsz = ssz ? 2 * ssz : 64;
 				void	*t = realloc(stk, nsz * sizeof(*stk));
-				if (!t)
+				if (!t) {
+					if (last) {
+						if (!*res2)
+							*res2 = gNew(LinkObject);
+						gAddLast(*res2, last);
+					}
 					break;
+				}
 				stk = t;
 				ssz = nsz;
 			}
 			stk[sp].node = iNextNode;
+			stk[sp].last = last;
 			stk[sp++].index = index;
 			self = iFirstChild;
 			index = 1;
+			last = NULL;
 		} else
 			self = iNextNode;
 		if (self)
@@ -1818,23 +1840,35 @@ private	imeth	pXPath(char *path)
 					gAddLast(res2, last);
 				break;
 			case DIR_SAME:
-				for (index=1 ; self ; ) {
-					if (pValidNode(self, name, sub_type, sub_val, index, sub_index, sub_op, sub_attr)) {
+				/*  A predicate that follows another, a[@k][2], is
+				    applied to the nodes the first one kept:  each
+				    is numbered among those with its parent.  */
+				if (self) {
+					int	islast = 1;
+
+					index = 1;
+					if (res) {
+						object	s2, o2;
+						int	before = 1;
+
+						for (s2=gSequence(res) ; o2 = gNext(s2) ; )
+							if (o2 == self)
+								before = 0;
+							else if (ivPtr(o2)->iParent == iParent)
+								if (before)
+									index++;
+								else
+									islast = 0;
+					}
+					if (pValidNode(self, name, sub_type, sub_val, index, sub_index, sub_op, sub_attr)  &&
+					    (sub_type != SUB_LAST  ||  islast)) {
 						if (!res2)
 							res2 = gNew(LinkObject);
-						if (sub_type == SUB_LAST)
-							last = self;
-						else
-							gAddLast(res2, self);
+						gAddLast(res2, self);
 					}
-					if (pNameMatch(self, name))
-						index++;
 					if (recurse  &&  iFirstChild)
 						xpath_recurse(iFirstChild, &res2, name, sub_type, sub_val, sub_index, sub_op, sub_attr);
-					self = NULL;
 				}
-				if (sub_type == SUB_LAST  &&  last)
-					gAddLast(res2, last);
 				break;
 			case DIR_TEXT:  {
 				object	tn;
@@ -1846,7 +1880,6 @@ private	imeth	pXPath(char *path)
 						if (!res2)
 							res2 = gNew(LinkObject);
 						gAddLast(res2, tn);
-						break;
 					}
 				}
 			}

@@ -1642,26 +1642,40 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 	struct { 
 		object node; 
 		int index; 
+		object last; 
 	} *stk = NULL; 
+	object last = NULL; 
 
 	while (1) { 
 		while (self && iv->iType != ELEMENT_NODE) 
 			if (self = iv->iNextNode) 
 			iv = ivsPtr; 
 		if (!self) { 
+
+			if (last) { 
+				if (!*res2) 
+					*res2 = gNew(LinkObject); 
+				gAddLast(*res2, last); 
+				last = NULL; 
+			} 
 			if (!sp) 
 				break; 
 			sp--; 
 			self = stk[sp].node; 
 			index = stk[sp].index; 
+			last = stk[sp].last; 
 			if (self) 
 				iv = ivsPtr; 
 			continue; 
 		} 
 		if (pValidNode(self, name, sub_type, sub_val, index, sub_index, sub_op, sub_attr)) { 
-			if (!*res2) 
-				*res2 = gNew(LinkObject); 
-			gAddLast(*res2, self); 
+			if (sub_type == SUB_LAST) 
+				last = self; 
+			else { 
+				if (!*res2) 
+					*res2 = gNew(LinkObject); 
+				gAddLast(*res2, self); 
+			} 
 		} 
 		if (pNameMatch(self, name)) 
 			index++; 
@@ -1669,15 +1683,23 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 			if (sp == ssz) { 
 				int nsz = ssz ? 2 * ssz : 64; 
 				void *t = realloc(stk, nsz * sizeof(*stk)); 
-				if (!t) 
+				if (!t) { 
+					if (last) { 
+						if (!*res2) 
+							*res2 = gNew(LinkObject); 
+						gAddLast(*res2, last); 
+					} 
 					break; 
+				} 
 				stk = t; 
 				ssz = nsz; 
 			} 
 			stk[sp].node = iv->iNextNode; 
+			stk[sp].last = last; 
 			stk[sp++].index = index; 
 			self = iv->iFirstChild; 
 			index = 1; 
+			last = NULL; 
 		} else 
 			self = iv->iNextNode; 
 		if (self) 
@@ -1688,7 +1710,7 @@ PMETHOD void xpath_recurse(object self, object *res2, char *name, int sub_type, 
 } 
 
 
-#line 1721 "XMLNode.d"
+#line 1743 "XMLNode.d"
 PMETHOD objrtn pXPath(object self, char *path)
 { XMLNode_iv_t *iv = GetIVs(XMLNode, self);
 	char name[128], *p, sub_attr[128], sub_val[128], quote; 
@@ -1789,23 +1811,35 @@ PMETHOD objrtn pXPath(object self, char *path)
 					gAddLast(res2, last); 
 				break; 
 				case DIR_SAME: 
-				for (index=1 ; self ; ) { 
-					if (pValidNode(self, name, sub_type, sub_val, index, sub_index, sub_op, sub_attr)) { 
+
+
+
+				if (self) { 
+					int islast = 1; 
+
+					index = 1; 
+					if (res) { 
+						object s2, o2; 
+						int before = 1; 
+
+						for (s2=gSequence(res) ; o2 = gNext(s2) ; ) 
+							if (o2 == self) 
+							before = 0; 
+						else if (ivPtr(o2)->iParent == iv->iParent) 
+							if (before) 
+							index++; 
+						else 
+							islast = 0; 
+					} 
+					if (pValidNode(self, name, sub_type, sub_val, index, sub_index, sub_op, sub_attr) && 
+						(sub_type != SUB_LAST || islast)) { 
 						if (!res2) 
 							res2 = gNew(LinkObject); 
-						if (sub_type == SUB_LAST) 
-							last = self; 
-						else 
-							gAddLast(res2, self); 
+						gAddLast(res2, self); 
 					} 
-					if (pNameMatch(self, name)) 
-						index++; 
 					if (recurse && iv->iFirstChild) 
 						xpath_recurse(iv->iFirstChild, &res2, name, sub_type, sub_val, sub_index, sub_op, sub_attr); 
-					self = NULL; 
 				} 
-				if (sub_type == SUB_LAST && last) 
-					gAddLast(res2, last); 
 				break; 
 				case DIR_TEXT: { 
 					object tn; 
@@ -1817,7 +1851,6 @@ PMETHOD objrtn pXPath(object self, char *path)
 							if (!res2) 
 								res2 = gNew(LinkObject); 
 							gAddLast(res2, tn); 
-							break; 
 						} 
 					} 
 				} 
@@ -2016,7 +2049,7 @@ main(int argc, char *argv[])
 #else 
 
 
-#line 2046 "XMLNode.d"
+#line 2079 "XMLNode.d"
 	dom = gNewDocument(XMLNode); 
 	gAppendChild(dom, res=gCreateElement(XMLNode, "FatCat")); 
 	gSetAttribute(res, "COLOR", "Red"); 
@@ -2025,14 +2058,14 @@ main(int argc, char *argv[])
 #endif 
 
 
-#line 2052 "XMLNode.d"
+#line 2085 "XMLNode.d"
 	return 0; 
 } 
 
 #endif 
 
 
-#line 2036 "XMLNode.c"
+#line 2069 "XMLNode.c"
 
 objrtn	XMLNode_initialize(void)
 {
