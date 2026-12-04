@@ -4784,7 +4784,7 @@ preprocess(object	classes,
 	gDispose(fobj);
 	gDispose(sobj);
 	*Sfile2 = '\0';   /*  don't re-use it  */
-	if (defclass)  {
+	if (defclass  &&  mkc)  {	/*  -s only reads the file  */
 		if (Create_iv)
 			pp_gen_iv(file, className, idecls);
 		if (Create_cv)
