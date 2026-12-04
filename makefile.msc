@@ -96,10 +96,10 @@ realclean:
 
 dist:
 	-del /Q dynace*.zip 2>NUL
-	zip -r dynace README msc.dm makefile.unx makefile.inc change.log
+	zip dynace README README.md LICENSE.txt makefile makefile.inc makefile.msc mkfile mkfile.inc setupenv.bat
 	zip dynace bin\* class\* docs\* dpp\* generics\* lib\*
-	zip dynace include\* kernel\* threads\* utils\*
-	zip -r dynace examples\list examples\exam* examples\setup
+	zip dynace include\* kernel\* threads\*
+	zip -r dynace utils manual examples\list.txt examples\asan-run.sh examples\setup examples\exam*
 
 # rebuilds generics.h from scratch
 makegens:

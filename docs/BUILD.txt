@@ -260,7 +260,7 @@ all			builds changes
 all-scratch		builds everything from scratch
 clean			removes intermediate and garbage files
 realclean		removes target files too (causes a total rebuild)
-dist
+dist			makes dynace.zip of the source tree (makefile.msc only)
 makegens		builds generics.h from scratch without pre-processing
 newgens			builds generics.h from scratch while pre-processing
 

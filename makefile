@@ -19,6 +19,10 @@ base : makegens
 	cd class    ; $(MAKE) -f makefile
 	cd threads  ; $(MAKE) -f makefile
 	cd generics ; $(MAKE) -f makefile
+# rebuilds the entire system from scratch
+all-scratch :
+	$(MAKE) realclean
+	$(MAKE) all
 debug : setup.unx
 	cd kernel   ; $(MAKE) -f makefile DEBUG=1
 	cd class    ; $(MAKE) -f makefile DEBUG=1
