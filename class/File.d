@@ -59,12 +59,14 @@ defclass  File : Stream  {
 	FILE	*iFP;
 	int	iTempFile;
 	char	iTempPath[256+48];	/*  the temp file's path (see set_temp)  */
+	long	iTempOwner;		/*  the process that made the temp file  */
 	int	iFileAlreadyOpened;
  class:
 	unsigned int cNumTempFiles;
 	char cTempSubDir[32];
 	char cTempFileDir[256+16];
 	long cProcessID;
+	long cDirOwner;			/*  the process that made cTempFileDir  */
 
  init:	class_init;
 };
@@ -72,10 +74,12 @@ defclass  File : Stream  {
 #if	defined(unix)  ||  defined(__APPLE__)  ||  defined(__minix) || defined(__HAIKU__)
 #define	MKDIR(d)	mkdir(d, 0777)
 #define	POSIX_PATHS
+#define	MYPID()		((long) getpid())
 #define	DIRSEP		"/"
 #define	TEMPMODE	"w+"
 #else
 #define	MKDIR(d)	mkdir(d)
+#define	MYPID()		0L	/*  no fork here  */
 #define	DIRSEP		"\\"
 #define	TEMPMODE	"w+b"
 #endif
@@ -129,6 +133,7 @@ private	imeth	set_temp()
 		gError(Object, "gOpenTempFile: temporary file path too long");
 	strcpy(iTempPath, name);
 	iTempFile = 1;
+	iTempOwner = MYPID();
 	return self;
 }
 
@@ -138,6 +143,13 @@ cmeth	gOpenTempFile()
 	static	unsigned	tfn = 0;
 	object	obj;
 
+	/*  A forked child inherits the directory name and the file counter,
+	    and would make the names its parent makes.  The directory and
+	    the files in it stay the parent's; the child starts its own.  */
+	if (cProcessID  &&  cDirOwner != MYPID()) {
+		cProcessID = 0L;
+		cNumTempFiles = 0;
+	}
 	if (!cProcessID) {
 		int	len;
 		char	tp[256];
@@ -198,6 +210,7 @@ cmeth	gOpenTempFile()
 			}
 			sprintf(cTempFileDir, "%s%u", tp, (unsigned) ++cProcessID);
 		}
+		cDirOwner = MYPID();
 	}
 	sprintf(file, "%s" DIRSEP "%u-%u.tmp", cTempFileDir, (unsigned) cProcessID, ++tfn);
 	obj = gOpenFile(self, file, TEMPMODE);
@@ -213,8 +226,10 @@ private	cmeth	StreamObject(object self, char *name, FILE *fp)
 	return File_initVars(gNew(super), name, fp);
 }
 
-private cmeth	unlinkTempFile(object self, char *name)
+private cmeth	unlinkTempFile(object self, char *name, long owner)
 {
+	if (owner != MYPID())	/*  made before a fork:  it is the parent's file  */
+		return self;
 	unlink(name); 
 	cNumTempFiles--;
 
@@ -230,7 +245,7 @@ imeth	gGCDispose()
 	if (!iFileAlreadyOpened)
 		fclose(iFP);
 	if (iTempFile)
-		unlinkTempFile(CLASS, iTempPath);
+		unlinkTempFile(CLASS, iTempPath, iTempOwner);
 	return gDispose(super);
 }
 
@@ -239,7 +254,7 @@ imeth	object	gDispose, gDeepDispose ()
 	if (!iFileAlreadyOpened)
 		fclose(iFP);
 	if (iTempFile)
-		unlinkTempFile(CLASS, iTempPath);
+		unlinkTempFile(CLASS, iTempPath, iTempOwner);
 	gDispose(iName);
 	return gDispose(super);
 }
