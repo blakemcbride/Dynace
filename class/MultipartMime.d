@@ -93,10 +93,19 @@ private	imeth	initParseInstance(object self, char *content, char *boundary)
 					bufPos++;
 				break;
 			}
+			/*  A part may end with its headers and have no body.  The
+			    line break after them then belonged to the boundary
+			    and is gone, so the headers end at the end of the
+			    text, or the last header line does.  */
+			if (!*bufPos)
+				break;
 			headerEndPos = strpbrk(bufPos, "\r\n");
 			if (!headerEndPos) {
-				headerErr = 1;
-				break;
+				if (!strchr(bufPos, ':')) {
+					headerErr = 1;
+					break;
+				}
+				headerEndPos = bufPos + strlen(bufPos);
 			}
 			headerEndPosChar = *headerEndPos;
 			
@@ -111,7 +120,7 @@ private	imeth	initParseInstance(object self, char *content, char *boundary)
 					gAddStr(headerMap, bufPos, gNewWithStr(String, headerVal));
 				}
 			}
-			bufPos = headerEndPos + 1;
+			bufPos = headerEndPosChar ? headerEndPos + 1 : headerEndPos;
 			if (headerEndPosChar == '\r' && *bufPos == '\n')
 				bufPos++;
 		}

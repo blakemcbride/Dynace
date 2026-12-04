@@ -144,10 +144,16 @@ PMETHOD objrtn initParseInstance(object self, char *content, char *boundary)
 					bufPos++; 
 				break; 
 			} 
+#line 100 "MultipartMime.d"
+			if (!*bufPos) 
+				break; 
 			headerEndPos = strpbrk(bufPos, "\r\n"); 
 			if (!headerEndPos) { 
-				headerErr = 1; 
-				break; 
+				if (!strchr(bufPos, ':')) { 
+					headerErr = 1; 
+					break; 
+				} 
+				headerEndPos = bufPos + strlen(bufPos); 
 			} 
 			headerEndPosChar = *headerEndPos; 
 
@@ -162,7 +168,7 @@ PMETHOD objrtn initParseInstance(object self, char *content, char *boundary)
 					gAddStr(headerMap, bufPos, gNewWithStr(String, headerVal)); 
 				} 
 			} 
-			bufPos = headerEndPos + 1; 
+			bufPos = headerEndPosChar ? headerEndPos + 1 : headerEndPos; 
 			if (headerEndPosChar == '\r' && *bufPos == '\n') 
 				bufPos++; 
 		} 
@@ -188,7 +194,7 @@ PMETHOD objrtn initParseInstance(object self, char *content, char *boundary)
 	return headerErr ? NULL : self; 
 } 
 
-#line 145 "MultipartMime.d"
+#line 154 "MultipartMime.d"
 static char *find_delimiter(char *content, char *from, char *delim, int dlen) 
 { 
 	char *p, *e; 
@@ -270,7 +276,7 @@ PMETHOD void resetString(object self, object *pobj, char *initValue)
 	*pobj = gNewWithStr(String, initValue ? initValue : ""); 
 } 
 
-#line 274 "MultipartMime.c"
+#line 280 "MultipartMime.c"
 
 objrtn	MultipartMime_initialize(void)
 {
