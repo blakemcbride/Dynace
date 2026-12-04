@@ -3207,14 +3207,33 @@ object	_catchKind(object *condp, object cls)
 }
 
 /*  Handlers (withHandling etc.) live in HandlerCtx structures on the stack,
-    tagged with _SIG1/_SIG2.  Find the nearest one by scanning up the stack
+    tagged with _SIG1/_SIG2.  They are found by scanning up the stack
     from this frame.  HandlerCtx starts with longs, so stepping by sizeof(long)
     keeps every probe aligned.  */
 
+/*  The number for a new handler context (see dynl.h).  A native thread has
+    its own stack, and so its own count.  */
+
+unsigned long	_dynace_handler_seq(void)
+{
+#ifdef	NATIVE_THREADS
+	static	THREAD_LOCAL	unsigned long	seq;
+#else
+	static	unsigned long	seq;
+#endif
+
+	return ++seq;
+}
+
+/*  The live handler context set up last before number limit (0: of all).
+    When the top of the stack isn't known the scan can't cover it all, and
+    the nearest context is taken.  */
+
 NO_SANITIZE_ADDRESS
-LOCAL	HandlerCtx	*find_handler(char *cp)
+LOCAL	HandlerCtx	*find_handler(char *cp, unsigned long limit)
 {
 	char	*top = NULL;
+	HandlerCtx	*c, *best = NULL;
 
 	/*  A green thread other than the one that started the threader must not
 	    reach the part of main's frame that all threads share.  */
@@ -3229,9 +3248,16 @@ LOCAL	HandlerCtx	*find_handler(char *cp)
 	}
 
 	for (cp += sizeof(long) ; !top  ||  cp + 2 * sizeof(long) <= top ; cp += sizeof(long))
-		if (((long *) cp)[0] == _SIG1  &&  ((long *) cp)[1] == _SIG2)
-			return (HandlerCtx *) cp;
-	return NULL;
+		if (((long *) cp)[0] == _SIG1  &&  ((long *) cp)[1] == _SIG2)  {
+			c = (HandlerCtx *) cp;
+			if (limit  &&  c->seq >= limit)
+				continue;
+			if (!top)
+				return c;
+			if (!best  ||  c->seq > best->seq)
+				best = c;
+		}
+	return best;
 }
 
 object	_dynace_signal(object cond)
@@ -3239,9 +3265,10 @@ object	_dynace_signal(object cond)
 	char	*cp = (char *)&cond;
 	HandlerCtx *ctxp;
 	object	result;
+	unsigned long	limit = 0;
 
 keep_looking:
-	ctxp = find_handler(cp);
+	ctxp = find_handler(cp, limit);
 	if (!ctxp)  {	/*  no handler  */
 		char	buf[256];
 
@@ -3250,7 +3277,7 @@ keep_looking:
 		snprintf(buf, sizeof buf, "\nDynace: unhandled %s condition.\n", gName(ClassOf(cond)));
 		return gError(Dynace_c, buf);
 	}
-	cp = (char *) ctxp;
+	limit = ctxp->seq;	/*  the next one out, if this one won't do  */
 	if (ctxp->value != Condition)
 		goto keep_looking;
     

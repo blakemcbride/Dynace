@@ -686,8 +686,17 @@ typedef struct HandlerCtx_s {
 	volatile long	sig2;
 	object	(*rstrt)(object);
 	object	value;
+	volatile unsigned long	seq;	/*  order of creation:  see _dynace_handler_seq  */
 	jmp_buf unwind;
 }	HandlerCtx;
+
+/*  Each handler context is numbered as it is set up, and a signal goes to
+    the live one with the highest number, the innermost.  Their places on
+    the stack don't tell:  two blocks in one function are two variables of
+    one frame, in whatever order the compiler puts them.  (The count is
+    kept by the kernel, per thread under native threads, so that a program
+    need not be compiled with the library's thread option to use it.)  */
+extern	unsigned long	_dynace_handler_seq(void);
 
 /*  A handler is in effect while its HandlerCtx carries the signature, which
     the end of the block clears.  Leaving the block any other way (break,
@@ -715,6 +724,7 @@ static	__inline__	void	_dynace_ctx_end(HandlerCtx *c)
     __ctx.sig1  = _SIG1;			\
     __ctx.sig2  = _SIG2;			\
     __ctx.rstrt = fn;				\
+    __ctx.seq   = _dynace_handler_seq();	\
     __ctx.value = Condition;			\
     if (setjmp(__ctx.unwind) == 0) {
     
