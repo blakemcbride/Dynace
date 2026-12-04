@@ -38,6 +38,8 @@
 #line 32 "ShortInteger.d"
 #include <math.h> 
 
+extern int _Dynace_NumberHash(double v); 
+
 #define	CLASS	ShortInteger_c
 #define	ivType	ShortInteger_iv_t
 
@@ -49,14 +51,14 @@ object	ShortInteger_cp;
 #define	ShortInteger_c	ShortInteger_cp
 
 
-#line 53 "ShortInteger.c"
+#line 55 "ShortInteger.c"
 typedef struct  _ShortInteger_iv_t  {
 	short int iVal;
 }	ShortInteger_iv_t;
 
 
 
-#line 38 "ShortInteger.d"
+#line 40 "ShortInteger.d"
 cmeth objrtn ShortInteger_cm_gNewWithInt(object self, int val)
 { 
 	object obj = oSuper(ShortInteger_c, gNew, self)(self); 
@@ -65,7 +67,7 @@ cmeth objrtn ShortInteger_cm_gNewWithInt(object self, int val)
 	return(obj); 
 } 
 
-#line 69 "ShortInteger.c"
+#line 71 "ShortInteger.c"
 
 static	objrtn	_ShortInteger_cvm_gNewWithInt(object self, ...)
 {
@@ -82,7 +84,7 @@ static	objrtn	_ShortInteger_cvm_gNewWithInt(object self, ...)
 
 
 
-#line 86 "ShortInteger.c"
+#line 88 "ShortInteger.c"
 
 cvmeth	objrtn	ShortInteger_cvm_gNewWithInt(object self, va_list _rest_)
 {
@@ -92,14 +94,11 @@ cvmeth	objrtn	ShortInteger_cvm_gNewWithInt(object self, va_list _rest_)
 
 
 
-#line 46 "ShortInteger.d"
+#line 48 "ShortInteger.d"
 imeth int ShortInteger_im_gHash(object self)
 { ShortInteger_iv_t *iv = GetIVs(ShortInteger, self);
-	double t; 
 
-	t = .6125423371 * (unsigned) iv->iVal; 
-	t = t < 0.0 ? -t : t; 
-	return (int) (BIG_INT * (t - floor(t))); 
+	return _Dynace_NumberHash((double) iv->iVal); 
 } 
 
 imeth int ShortInteger_im_gCompare(object self, object obj)
@@ -190,7 +189,7 @@ imeth objrtn ShortInteger_im_gChangeDoubleValue(object self, double val)
 } 
 
 
-#line 194 "ShortInteger.c"
+#line 193 "ShortInteger.c"
 
 objrtn	ShortInteger_initialize(void)
 {

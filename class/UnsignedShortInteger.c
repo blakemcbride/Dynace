@@ -38,6 +38,8 @@
 #line 32 "UnsignedShortInteger.d"
 #include <math.h> 
 
+extern int _Dynace_NumberHash(double v); 
+
 #define	CLASS	UnsignedShortInteger_c
 #define	ivType	UnsignedShortInteger_iv_t
 
@@ -49,14 +51,14 @@ object	UnsignedShortInteger_cp;
 #define	UnsignedShortInteger_c	UnsignedShortInteger_cp
 
 
-#line 53 "UnsignedShortInteger.c"
+#line 55 "UnsignedShortInteger.c"
 typedef struct  _UnsignedShortInteger_iv_t  {
 	unsigned short int iVal;
 }	UnsignedShortInteger_iv_t;
 
 
 
-#line 38 "UnsignedShortInteger.d"
+#line 40 "UnsignedShortInteger.d"
 cmeth objrtn UnsignedShortInteger_cm_gNewWithUnsigned(object self, unsigned val)
 { 
 	object obj = oSuper(UnsignedShortInteger_c, gNew, self)(self); 
@@ -65,7 +67,7 @@ cmeth objrtn UnsignedShortInteger_cm_gNewWithUnsigned(object self, unsigned val)
 	return(obj); 
 } 
 
-#line 69 "UnsignedShortInteger.c"
+#line 71 "UnsignedShortInteger.c"
 
 static	objrtn	_UnsignedShortInteger_cvm_gNewWithUnsigned(object self, ...)
 {
@@ -82,7 +84,7 @@ static	objrtn	_UnsignedShortInteger_cvm_gNewWithUnsigned(object self, ...)
 
 
 
-#line 86 "UnsignedShortInteger.c"
+#line 88 "UnsignedShortInteger.c"
 
 cvmeth	objrtn	UnsignedShortInteger_cvm_gNewWithUnsigned(object self, va_list _rest_)
 {
@@ -92,14 +94,11 @@ cvmeth	objrtn	UnsignedShortInteger_cvm_gNewWithUnsigned(object self, va_list _re
 
 
 
-#line 46 "UnsignedShortInteger.d"
+#line 48 "UnsignedShortInteger.d"
 imeth int UnsignedShortInteger_im_gHash(object self)
 { UnsignedShortInteger_iv_t *iv = GetIVs(UnsignedShortInteger, self);
-	double t; 
 
-	t = .6125423371 * iv->iVal; 
-	t = t < 0.0 ? -t : t; 
-	return (int) (BIG_INT * (t - floor(t))); 
+	return _Dynace_NumberHash((double) iv->iVal); 
 } 
 
 imeth int UnsignedShortInteger_im_gCompare(object self, object obj)
@@ -190,7 +189,7 @@ imeth objrtn UnsignedShortInteger_im_gChangeDoubleValue(object self, double val)
 } 
 
 
-#line 194 "UnsignedShortInteger.c"
+#line 193 "UnsignedShortInteger.c"
 
 objrtn	UnsignedShortInteger_initialize(void)
 {

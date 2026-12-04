@@ -31,6 +31,8 @@
 
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
 
 
 defclass  Number;
@@ -277,18 +279,30 @@ imeth	gFormatNumber, <vFormat> (char *msk, int wth, int dp)
 	return r;
 }
 
-#if 0
+/*  The hash of a number, used by every Number class.  Numbers of different
+    classes compare by their double values (gCompare below), so the hash
+    must depend on that value alone:  equal numbers hash alike whatever
+    their classes.  A whole value is hashed as an integer, any other by
+    its bits (Fibonacci hashing).  */
 
-//imeth	int	gHash()
+int	_Dynace_NumberHash(double v)
 {
-	double	t;
+	uint64_t	h;
 
-	t = .6125423371	* gDoubleValue(self);
-	t = t < 0.0 ? -t : t;
-	return (int) (BIG_INT * (t - floor(t)));
+	if (v != v)
+		h = 0;				/*  NaN  */
+	else if (v > -9.2e18  &&  v < 9.2e18  &&  v == floor(v))
+		h = (uint64_t)(int64_t) v;	/*  -0.0 as 0  */
+	else
+		memcpy(&h, &v, sizeof h);
+	h *= (uint64_t) 0x9E3779B97F4A7C15;
+	return (int) ((h >> 32) % (unsigned long) BIG_INT);
 }
 
-#endif
+imeth	int	gHash()
+{
+	return _Dynace_NumberHash(gDoubleValue(self));
+}
 
 imeth	int	gCompare(obj)
 {

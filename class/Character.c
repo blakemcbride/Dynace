@@ -38,6 +38,8 @@
 #line 31 "Character.d"
 #include <math.h> 
 
+extern int _Dynace_NumberHash(double v); 
+
 #define	CLASS	Character_c
 #define	ivType	Character_iv_t
 
@@ -49,14 +51,14 @@ object	Character_cp;
 #define	Character_c	Character_cp
 
 
-#line 53 "Character.c"
+#line 55 "Character.c"
 typedef struct  _Character_iv_t  {
 	char iVal;
 }	Character_iv_t;
 
 
 
-#line 38 "Character.d"
+#line 40 "Character.d"
 cmeth objrtn Character_cm_gNewWithChar(object self, int val)
 { 
 	object obj = oSuper(Character_c, gNew, self)(self); 
@@ -65,7 +67,7 @@ cmeth objrtn Character_cm_gNewWithChar(object self, int val)
 	return(obj); 
 } 
 
-#line 69 "Character.c"
+#line 71 "Character.c"
 
 static	objrtn	_Character_cvm_gNewWithChar(object self, ...)
 {
@@ -82,7 +84,7 @@ static	objrtn	_Character_cvm_gNewWithChar(object self, ...)
 
 
 
-#line 86 "Character.c"
+#line 88 "Character.c"
 
 cvmeth	objrtn	Character_cvm_gNewWithChar(object self, va_list _rest_)
 {
@@ -92,7 +94,7 @@ cvmeth	objrtn	Character_cvm_gNewWithChar(object self, va_list _rest_)
 
 
 
-#line 46 "Character.d"
+#line 48 "Character.d"
 imeth objrtn Character_im_gStringRepValue(object self)
 { Character_iv_t *iv = GetIVs(Character, self);
 	return vSprintf(String, "'%c'", iv->iVal); 
@@ -176,11 +178,8 @@ imeth objrtn Character_im_gFormatChar(object self)
 
 imeth int Character_im_gHash(object self)
 { Character_iv_t *iv = GetIVs(Character, self);
-	double t; 
 
-	t = .6125423371 * (unsigned) iv->iVal; 
-	t = t < 0.0 ? -t : t; 
-	return (int) (BIG_INT * (t - floor(t))); 
+	return _Dynace_NumberHash((double) iv->iVal); 
 } 
 
 imeth int Character_im_gCompare(object self, object obj)
@@ -199,7 +198,7 @@ imeth int Character_im_gCompare(object self, object obj)
 } 
 
 
-#line 203 "Character.c"
+#line 202 "Character.c"
 
 objrtn	Character_initialize(void)
 {

@@ -32,6 +32,8 @@
 #include <math.h>
 
 
+extern	int	_Dynace_NumberHash(double v);	/*  Number.d  */
+
 defclass  LongInteger : Number  {
 	long	iVal;
 };
@@ -46,11 +48,8 @@ cmeth	gNewWithLong, <vNew> (long val)
 
 imeth	int	gHash()
 {
-	/*  Fibonacci hashing.  The old double multiply of (unsigned long) iVal
-	    gave an integral result, so hash 0, for every negative value on LP64.  */
-	uint64_t	h = (uint64_t)(int64_t) iVal * (uint64_t) 0x9E3779B97F4A7C15;
-
-	return (int) ((h >> 32) % (unsigned long) BIG_INT);
+	/*  the same hash for equal numbers of any class  */
+	return _Dynace_NumberHash((double) iVal);
 }
 
 imeth	int	gCompare(obj)

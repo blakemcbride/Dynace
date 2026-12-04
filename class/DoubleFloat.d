@@ -31,6 +31,8 @@
 #include <math.h>
 
 
+extern	int	_Dynace_NumberHash(double v);	/*  Number.d  */
+
 defclass  DoubleFloat : Number  {
 	double	iVal;
 };
@@ -149,11 +151,8 @@ imeth	gTruncate(int p)		/* truncate n to p places  */
 
 imeth	int	gHash()
 {
-	double	t;
-
-	t = .6125423371	* iVal;
-	t = t < 0.0 ? -t : t;
-	return (int) (BIG_INT * (t - floor(t)));
+	/*  the same hash for equal numbers of any class  */
+	return _Dynace_NumberHash(fixnan(iVal));
 }
 
 imeth	int	gCompare(obj)

@@ -30,6 +30,8 @@
 
 #include <math.h>
 
+extern	int	_Dynace_NumberHash(double v);	/*  Number.d  */
+
 defclass  Character : Number  {
 	char	iVal;
 };
@@ -126,11 +128,8 @@ imeth	gFormatChar, <vFormat> ()
 
 imeth	int	gHash()
 {
-	double	t;
-
-	t = .6125423371	* (unsigned) iVal;
-	t = t < 0.0 ? -t : t;
-	return (int) (BIG_INT * (t - floor(t)));
+	/*  the same hash for equal numbers of any class  */
+	return _Dynace_NumberHash((double) iVal);
 }
 
 imeth	int	gCompare(obj)

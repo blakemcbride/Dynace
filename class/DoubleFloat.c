@@ -38,6 +38,9 @@
 #line 31 "DoubleFloat.d"
 #include <math.h> 
 
+
+extern int _Dynace_NumberHash(double v); 
+
 #define	CLASS	DoubleFloat_c
 #define	ivType	DoubleFloat_iv_t
 
@@ -49,24 +52,24 @@ object	DoubleFloat_cp;
 #define	DoubleFloat_c	DoubleFloat_cp
 
 
-#line 53 "DoubleFloat.c"
+#line 56 "DoubleFloat.c"
 typedef struct  _DoubleFloat_iv_t  {
 	double iVal;
 }	DoubleFloat_iv_t;
 
 
-#line 39 "DoubleFloat.d"
+#line 41 "DoubleFloat.d"
 #ifdef WIN32 
 #define fixnan(x) (_isnan(x) ? 0.0 : (x)) 
 #else 
 
 
-#line 42 "DoubleFloat.d"
+#line 44 "DoubleFloat.d"
 #define fixnan(x) (x) 
 #endif 
 
 
-#line 46 "DoubleFloat.d"
+#line 48 "DoubleFloat.d"
 cmeth objrtn DoubleFloat_cm_gNewWithDouble(object self, double val)
 { 
 	object obj = oSuper(DoubleFloat_c, gNew, self)(self); 
@@ -75,7 +78,7 @@ cmeth objrtn DoubleFloat_cm_gNewWithDouble(object self, double val)
 	return(obj); 
 } 
 
-#line 79 "DoubleFloat.c"
+#line 82 "DoubleFloat.c"
 
 static	objrtn	_DoubleFloat_cvm_gNewWithDouble(object self, ...)
 {
@@ -92,7 +95,7 @@ static	objrtn	_DoubleFloat_cvm_gNewWithDouble(object self, ...)
 
 
 
-#line 96 "DoubleFloat.c"
+#line 99 "DoubleFloat.c"
 
 cvmeth	objrtn	DoubleFloat_cvm_gNewWithDouble(object self, va_list _rest_)
 {
@@ -102,7 +105,7 @@ cvmeth	objrtn	DoubleFloat_cvm_gNewWithDouble(object self, va_list _rest_)
 
 
 
-#line 54 "DoubleFloat.d"
+#line 56 "DoubleFloat.d"
 imeth objrtn DoubleFloat_im_gStringRepValue(object self)
 { DoubleFloat_iv_t *iv = GetIVs(DoubleFloat, self);
 	return vSprintf(String, "%f", iv->iVal); 
@@ -201,11 +204,8 @@ imeth objrtn DoubleFloat_im_gTruncate(object self, int p)
 
 imeth int DoubleFloat_im_gHash(object self)
 { DoubleFloat_iv_t *iv = GetIVs(DoubleFloat, self);
-	double t; 
 
-	t = .6125423371 * iv->iVal; 
-	t = t < 0.0 ? -t : t; 
-	return (int) (BIG_INT * (t - floor(t))); 
+	return _Dynace_NumberHash(fixnan(iv->iVal)); 
 } 
 
 imeth int DoubleFloat_im_gCompare(object self, object obj)

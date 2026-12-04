@@ -38,6 +38,8 @@
 #line 32 "Number.d"
 #include <math.h> 
 #include <stdlib.h> 
+#include <string.h> 
+#include <stdint.h> 
 
 #define	CLASS	Number_c
 #define	ivType	Number_iv_t
@@ -50,7 +52,7 @@ object	Number_cp;
 #define	Number_c	Number_cp
 
 
-#line 40 "Number.d"
+#line 42 "Number.d"
 static double Round(double n, int p) 
 { 
 	double r; 
@@ -77,7 +79,7 @@ static int Ndrgtb(double n, int b)
 	return(i); 
 } 
 
-#line 95 "Number.d"
+#line 97 "Number.d"
 static char *Nfmtb(double n, int b, char *t, int wth, int d, char *s, int ssz) 
 { 
 	register int si, i; 
@@ -263,21 +265,26 @@ imeth objrtn Number_im_gFormatNumber(object self, char *msk, int wth, int dp)
 	return r; 
 } 
 
-#if 0 
-
-
+#line 288 "Number.d"
+int _Dynace_NumberHash(double v) 
 { 
-	double t; 
+	uint64_t h; 
 
-	t = .6125423371 * gDoubleValue(self); 
-	t = t < 0.0 ? -t : t; 
-	return (int) (BIG_INT * (t - floor(t))); 
+	if (v != v) 
+		h = 0; 
+	else if (v > -9.2e18 && v < 9.2e18 && v == floor(v)) 
+		h = (uint64_t)(int64_t) v; 
+	else 
+		memcpy(&h, &v, sizeof h); 
+	h *= (uint64_t) 0x9E3779B97F4A7C15; 
+	return (int) ((h >> 32) % (unsigned long) BIG_INT); 
 } 
 
-#endif 
+imeth int Number_im_gHash(object self)
+{ 
+	return _Dynace_NumberHash(gDoubleValue(self)); 
+} 
 
-
-#line 293 "Number.d"
 imeth int Number_im_gCompare(object self, object obj)
 { 
 	double sv, ov; 
@@ -294,7 +301,7 @@ imeth int Number_im_gCompare(object self, object obj)
 } 
 
 
-#line 298 "Number.c"
+#line 305 "Number.c"
 
 objrtn	Number_initialize(void)
 {
@@ -318,6 +325,7 @@ objrtn	Number_initialize(void)
 	Number_c = gNewClass(Class, "Number", 0, 0, END);
 	iMethodFor(Number, gCompare, Number_im_gCompare);
 	iMethodFor(Number, gFormatNumber, Number_im_gFormatNumber);
+	iMethodFor(Number, gHash, Number_im_gHash);
 
 #undef	Number_c
 	PUBLISH_CLASS(Number_c, Number_cp);

@@ -38,6 +38,9 @@
 #line 32 "LongInteger.d"
 #include <math.h> 
 
+
+extern int _Dynace_NumberHash(double v); 
+
 #define	CLASS	LongInteger_c
 #define	ivType	LongInteger_iv_t
 
@@ -49,14 +52,14 @@ object	LongInteger_cp;
 #define	LongInteger_c	LongInteger_cp
 
 
-#line 53 "LongInteger.c"
+#line 56 "LongInteger.c"
 typedef struct  _LongInteger_iv_t  {
 	long iVal;
 }	LongInteger_iv_t;
 
 
 
-#line 39 "LongInteger.d"
+#line 41 "LongInteger.d"
 cmeth objrtn LongInteger_cm_gNewWithLong(object self, long val)
 { 
 	object obj = oSuper(LongInteger_c, gNew, self)(self); 
@@ -65,7 +68,7 @@ cmeth objrtn LongInteger_cm_gNewWithLong(object self, long val)
 	return(obj); 
 } 
 
-#line 69 "LongInteger.c"
+#line 72 "LongInteger.c"
 
 static	objrtn	_LongInteger_cvm_gNewWithLong(object self, ...)
 {
@@ -82,7 +85,7 @@ static	objrtn	_LongInteger_cvm_gNewWithLong(object self, ...)
 
 
 
-#line 86 "LongInteger.c"
+#line 89 "LongInteger.c"
 
 cvmeth	objrtn	LongInteger_cvm_gNewWithLong(object self, va_list _rest_)
 {
@@ -92,14 +95,11 @@ cvmeth	objrtn	LongInteger_cvm_gNewWithLong(object self, va_list _rest_)
 
 
 
-#line 47 "LongInteger.d"
+#line 49 "LongInteger.d"
 imeth int LongInteger_im_gHash(object self)
 { LongInteger_iv_t *iv = GetIVs(LongInteger, self);
 
-
-	uint64_t h = (uint64_t)(int64_t) iv->iVal * (uint64_t) 0x9E3779B97F4A7C15; 
-
-	return (int) ((h >> 32) % (unsigned long) BIG_INT); 
+	return _Dynace_NumberHash((double) iv->iVal); 
 } 
 
 imeth int LongInteger_im_gCompare(object self, object obj)
