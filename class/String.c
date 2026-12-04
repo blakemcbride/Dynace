@@ -1260,7 +1260,7 @@ cmeth char * String_cm_gLoadMask(object self, char *inmask)
 imeth objrtn String_im_gApplyMask(object self, char *inmask, char *intext)
 { String_iv_t *iv = GetIVs(String, self);
 	char mask[MASK_MAX]; 
-	char *text = intext ? intext : iv->iStr; 
+	char *text = intext && *intext ? intext : iv->iStr; 
 	char *p1; 
 	char *p2; 
 	char *p3; 
@@ -1329,7 +1329,7 @@ imeth objrtn String_im_gRemoveMask(object self, char *inmask, char *text)
 	char mask[MASK_MAX]; 
 	char buf[MASK_MAX]; 
 	char *p1 = mask; 
-	char *p2 = text ? text : iv->iStr; 
+	char *p2 = text && *text ? text : iv->iStr; 
 	char *p3 = buf; 
 	int loadMask = 1; 
 
@@ -1440,10 +1440,10 @@ objrtn	String_initialize(void)
 	iMethodFor(String, gPiece, String_im_gPiece);
 	iMethodFor(String, gPrintLength, String_im_gPrintLength);
 	iMethodFor(String, gCompareI, String_im_gCompareI);
-	iMethodFor(String, gRemoveMask, String_im_gRemoveMask);
 	iMethodFor(String, gToLower, String_im_gToLower);
-	iMethodFor(String, gAdvance, String_im_gAdvance);
+	iMethodFor(String, gRemoveMask, String_im_gRemoveMask);
 	iMethodFor(String, gSize, String_im_gSize);
+	iMethodFor(String, gAdvance, String_im_gAdvance);
 	ivMethodFor(String, vBuild, String_im_vBuild, String_ifm_vBuild);
 	iMethodFor(String, gChangeCharAt, String_im_gChangeCharAt);
 	iMethodFor(String, gCharValueAt, String_im_gCharValueAt);

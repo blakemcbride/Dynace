@@ -1185,7 +1185,7 @@ cmeth	char	*gLoadMask(char *inmask)
 imeth	gApplyMask(char *inmask, char *intext)
 {
 	char	mask[MASK_MAX];
-	char	*text = intext ? intext : iStr;
+	char	*text = intext  &&  *intext ? intext : iStr;	/*  NULL or "":  the current value  */
 	char	*p1;
 	char	*p2;
 	char	*p3;
@@ -1254,7 +1254,7 @@ imeth	gRemoveMask(char *inmask, char *text)
 	char	mask[MASK_MAX];
 	char	buf[MASK_MAX];
 	char	*p1 = mask;
-	char	*p2 = text ? text : iStr;
+	char	*p2 = text  &&  *text ? text : iStr;	/*  NULL or "":  the current value  */
 	char	*p3 = buf;
 	int	loadMask = 1;
 
