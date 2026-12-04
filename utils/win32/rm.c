@@ -61,7 +61,7 @@ static	int	join_path(char *buf, char *dir, char *name)
 
 static	void	strip_path();
 static	void	usage();
-static	int	rm(), erase_dir();
+static	int	rm(), erase_dir(), rm_link();
 static	int	matching_file(char *f);
 
 
@@ -181,8 +181,14 @@ char	*argv[];
 			missing_path = argv[i];
 			missing++;
 		} else {
+			DWORD	attr = GetFileAttributes(argv[i]);
+
 			r = stat(argv[i], &sb);
-			if (!r  &&  recur  &&  (sb.st_mode & S_IFDIR))
+			if (!r  &&  recur  &&  attr != INVALID_FILE_ATTRIBUTES  &&
+			    (attr & FILE_ATTRIBUTE_DIRECTORY)  &&  (attr & FILE_ATTRIBUTE_REPARSE_POINT))
+				/*  a junction or directory link:  the link goes, not its target  */
+				err |= rm_link(argv[i], quiet, dosnames ? &pb : NULL);
+			else if (!r  &&  recur  &&  (sb.st_mode & S_IFDIR))
 				err |= erase_dir(argv[i], force, quiet, dosnames ? &pb : NULL);
 			else
 				err |= rm(argv[i], force, quiet, dosnames ? &pb : NULL);
@@ -272,13 +278,32 @@ struct	re_pattern_buffer	*pb;
 	return(r);
 }
 
+/*  remove a junction or directory link itself  */
+
+static	int	rm_link(d, quiet, pb)
+char	*d;
+int	quiet;
+struct	re_pattern_buffer	*pb;
+{
+	int	r;
+
+	if (SKIP(d))
+		return 0;
+	if (verbose)
+		fprintf(stderr, "Removing %s\n", d);
+	r = showonly ? 0 : !RemoveDirectory(d);
+	if (r  &&  !quiet)
+		fprintf(stderr, "rm:  Can't remove %s\n", d);
+	return r;
+}
+
 static	int	erase_dir(d, force, quiet, pb)
 char	*d;
 int	force, quiet;
 struct	re_pattern_buffer	*pb;
 {
 	char	path[PATHLEN];
-	struct	stat	statbuf;
+	DWORD	attr;
 	struct	_finddata_t	dir;
 	int	err=0, r;
 	intptr_t	fh;	/*  _findfirst returns an intptr_t (64 bits on Win64)  */
@@ -298,11 +323,22 @@ struct	re_pattern_buffer	*pb;
 				err = 1;
 				continue;	/*  goes on to the _findnext  */
 			}
-			stat(path, &statbuf);
-			if (statbuf.st_mode & S_IFDIR)  /*  its a directory	*/
-				err |= erase_dir(path, force, quiet, pb);
-			else
+			attr = GetFileAttributes(path);
+			if (attr == INVALID_FILE_ATTRIBUTES)  {
+				if (!quiet)
+					fprintf(stderr, "rm:  Can't access %s\n", path);
+				err = 1;
+				continue;	/*  goes on to the _findnext  */
+			}
+			if (!(attr & FILE_ATTRIBUTE_DIRECTORY))
 				err |= rm(path, force, quiet, pb);
+			else if (attr & FILE_ATTRIBUTE_REPARSE_POINT)
+				/*  A junction or a link to a directory.  The link
+				    is removed; what it leads to is not part of
+				    this tree and is left alone.  */
+				err |= rm_link(path, quiet, pb);
+			else
+				err |= erase_dir(path, force, quiet, pb);
 		}
 	}  while  (!_findnext(fh, &dir));
 	_findclose(fh);
