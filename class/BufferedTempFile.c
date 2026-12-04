@@ -216,8 +216,14 @@ imeth long BufferedTempFile_im_gSeek(object self, long n)
 	{ 
 		if (n < 0) 
 			return 0L; 
-		iv->iCurrentOffset = min(n, iv->iBufSize); 
-		return min(n, iv->iBufSize); 
+		if (n > iv->iBufSize) { 
+
+
+			createTempFile(self); 
+			return gSeek(iv->iTmpFile, n); 
+		} 
+		iv->iCurrentOffset = (int) n; 
+		return n; 
 	} 
 } 
 
@@ -270,7 +276,7 @@ imeth int BufferedTempFile_im_gFlush(object self)
 } 
 
 
-#line 274 "BufferedTempFile.c"
+#line 280 "BufferedTempFile.c"
 
 objrtn	BufferedTempFile_initialize(void)
 {

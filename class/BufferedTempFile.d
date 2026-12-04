@@ -197,8 +197,14 @@ imeth	long	gSeek(long n)
 	{
 		if (n < 0)	/*  as File: 0 without moving  */
 			return 0L;
-		iCurrentOffset = min(n, iBufSize);
-		return min(n, iBufSize);
+		if (n > iBufSize) {
+			/*  past what memory holds:  go on in the file, as a
+			    write past it does  */
+			createTempFile(self);
+			return gSeek(iTmpFile, n);
+		}
+		iCurrentOffset = (int) n;
+		return n;
 	}
 }
 
