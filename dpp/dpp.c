@@ -2797,7 +2797,7 @@ static	void	proc_gen_generic(object generics, object fobj, object exceptions)
 {
 	object	rtn, gen, args=NULL, proto;
 	char	*tkn, buf[1024], *gname;
-	int	old, exception, vararg;
+	int	old, exception, vararg, mt;
 	
 	*buf = '\0';
 	while ((tkn = gettoken(fobj))  &&  *tkn != '(')  {
@@ -2816,6 +2816,8 @@ static	void	proc_gen_generic(object generics, object fobj, object exceptions)
 		DISPOSE(rtn);
 		return;
 	}
+	/*  each generic has two typedefs, gX_t and gX_mt; the second is skipped  */
+	mt = strlen(tkn) > 3  &&  streq(tkn + strlen(tkn) - 3, "_mt");
 	gen = gNewWithStr(String, tkn);
 	gDrop(gen, -2);	/*  get rid of trailing _t  */
 
@@ -2831,7 +2833,7 @@ static	void	proc_gen_generic(object generics, object fobj, object exceptions)
 		return;
 	}
 	gname = gStringValue(gen);
-	if (gname[strlen(gname)-1] == '_') {
+	if (mt) {
 		DISPOSE(rtn);
 		DISPOSE(gen);
 		return;
