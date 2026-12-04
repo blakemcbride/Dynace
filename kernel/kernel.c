@@ -2723,7 +2723,9 @@ cmeth	objrtn	Dynace_cm_gGC(object self)
 	    takes no class lock and adds nothing to the cache.  Marking
 	    functions must not allocate.  */
 	ENTERCRITICALSECTION(MCL_CS);
+#if	!DPP_FASTWIDE  &&  !defined(NO_CACHE)
 	ENTERCRITICALSECTION(MC_CS);
+#endif
 	ENTERCRITICALSECTION(GMR_CS);
 #ifndef	SEGMENTED_MEMORY
 	ENTERCRITICALSECTION(PTR_CS);
@@ -2736,7 +2738,9 @@ cmeth	objrtn	Dynace_cm_gGC(object self)
 		LEAVECRITICALSECTION(PTR_CS);
 #endif
 		LEAVECRITICALSECTION(GMR_CS);
+#if	!DPP_FASTWIDE  &&  !defined(NO_CACHE)
 		LEAVECRITICALSECTION(MC_CS);
+#endif
 		LEAVECRITICALSECTION(MCL_CS);
 		GC_running = 0;
 		ENABLE_THREADER;
@@ -2959,7 +2963,9 @@ cmeth	objrtn	Dynace_cm_gGC(object self)
 	LEAVECRITICALSECTION(PTR_CS);
 #endif
 	LEAVECRITICALSECTION(GMR_CS);
+#if	!DPP_FASTWIDE  &&  !defined(NO_CACHE)
 	LEAVECRITICALSECTION(MC_CS);
+#endif
 	LEAVECRITICALSECTION(MCL_CS);
 	dispose_doomed();
 #endif  /*  !BOEHM_GC  */
