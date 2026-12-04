@@ -527,7 +527,11 @@ imeth	gAddYears(int years)
 
 imeth	int	gValidDate()
 {
-	return Valid_date(longValue(self));
+	long	d = longValue(self);
+
+	/*  0 and negative values pass through the calendar conversions
+	    unchanged, so they would look valid; they are not dates  */
+	return d > 0  &&  Valid_date(d);
 }
 
 imeth	long	gDifference(dt)
