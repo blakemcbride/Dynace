@@ -82,7 +82,9 @@ imeth	object	gDeepDispose, gDispose ()
 
 imeth	gSetName(char *name)
 {
-	strcpy(iName, name);
+	/*  iName is a fixed-size array, so the copy is limited to what it holds  */
+	strncpy(iName, name, sizeof(iName) - 1);
+	iName[sizeof(iName) - 1] = '\0';
 	return self;
 }
 
