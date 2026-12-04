@@ -557,10 +557,8 @@ imeth objrtn Date_im_gAddYears(object self, int years)
 imeth int Date_im_gValidDate(object self)
 { 
 	long d = longValue(self); 
-
-
-
-	return d > 0 && Valid_date(d); 
+#line 535 "Date.d"
+	return d >= 0 && Valid_date(d); 
 } 
 
 imeth long Date_im_gDifference(object self, object dt)
@@ -621,7 +619,7 @@ cmeth int Date_cm_gFixInvalidDate(object self, int mode)
 	return pm; 
 } 
 
-#line 625 "Date.c"
+#line 623 "Date.c"
 
 objrtn	Date_initialize(void)
 {

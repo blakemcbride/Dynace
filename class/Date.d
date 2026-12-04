@@ -529,9 +529,10 @@ imeth	int	gValidDate()
 {
 	long	d = longValue(self);
 
-	/*  0 and negative values pass through the calendar conversions
-	    unchanged, so they would look valid; they are not dates  */
-	return d > 0  &&  Valid_date(d);
+	/*  Negative values pass through the calendar conversions unchanged,
+	    so they would look valid; they are not dates.  0, no date, is
+	    accepted.  */
+	return d >= 0  &&  Valid_date(d);
 }
 
 imeth	long	gDifference(dt)
