@@ -98,6 +98,12 @@ static char *Nfmtb(double n, int b, char *t, int wth, int d, char *s, int ssz)
 		n = -n; 
 
 
+
+
+	if (d < 0) 
+		d = Ndrgtb(n, b); 
+
+
 	if (d >= 0) { 
 		double r = pow(base, (double) d); 
 
@@ -130,8 +136,6 @@ static char *Nfmtb(double n, int b, char *t, int wth, int d, char *s, int ssz)
 		dl = n < 1.0 ? 0 : 1 + (int) (log(n)/log(base)); 
 		break; 
 	} 
-	if (d < 0) 
-		d = Ndrgtb(n, b); 
 	blnk = comma = left = paren = zfill = dol = ucase = percent = 0; 
 	if (t) 
 		while (*t) 
@@ -265,7 +269,7 @@ imeth objrtn Number_im_gFormatNumber(object self, char *msk, int wth, int dp)
 	return r; 
 } 
 
-#line 288 "Number.d"
+#line 292 "Number.d"
 int _Dynace_NumberHash(double v) 
 { 
 	uint64_t h; 
@@ -301,7 +305,7 @@ imeth int Number_im_gCompare(object self, object obj)
 } 
 
 
-#line 305 "Number.c"
+#line 309 "Number.c"
 
 objrtn	Number_initialize(void)
 {

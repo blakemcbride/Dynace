@@ -111,6 +111,12 @@ static	char	*Nfmtb(double n, int b, char *t, int wth, int d, char *s, int ssz)
 	if (sign = n < 0.0)
 		n = -n;
 
+	/*  With no number of places given, use what the number needs.  It is
+	    rounded to that many before its digits are counted, since
+	    rounding can add one (0.9999999999999999 is 1.0).  */
+	if (d <	0)
+		d = Ndrgtb(n, b);
+
 	/*  round number  */
 	if (d >= 0)  {
 		double	r = pow(base, (double) d);
@@ -144,8 +150,6 @@ static	char	*Nfmtb(double n, int b, char *t, int wth, int d, char *s, int ssz)
 			dl = n < 1.0 ? 0 : 1 + (int) (log(n)/log(base));  /* # of digits left of .  */
 			break;
 	}
-	if (d <	0)
-		d = Ndrgtb(n, b);
 	blnk = comma = left = paren = zfill = dol = ucase = percent = 0;
 	if (t)
 		while (*t)
