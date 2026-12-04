@@ -1268,6 +1268,8 @@ cmeth objrtn	GenericFunction_cm_gNewGeneric(object self, char *name, void *fp)
 	return generic;
 }
 
+LOCAL	void	_Dynace_method_added(object generic);
+
 cmeth objrtn
 Method_cm_gNewMethod(object	self,
 		     char	*name,
@@ -1313,6 +1315,9 @@ Method_cm_gNewMethod(object	self,
 	LEAVECRITICALSECTION(civ->cs);
 	
 	LEAVECRITICALSECTION(MML_CS);
+	/*  the generic may already be resolved, for this class or a subclass,
+	    to a method this one now replaces  */
+	_Dynace_method_added(generic);
 	return meth;
 }
 
@@ -1328,6 +1333,7 @@ typedef	struct	_element  {
 	int		level;		/*  normal / superclass method  */
 	Method_iv_t	*miv;
 	struct	_element	*next;
+	struct	_element	*dead;	/*  next removed element  */
 }	element;
 
 typedef	struct	_cache  {
@@ -1338,6 +1344,7 @@ typedef	struct	_cache  {
 	int	used;
 	int	chains;
 	struct	_cache	*next;	/*  retired caches  */
+	element	*dead;		/*  removed elements, see cache_forget  */
 }	cache;
 
 static	cache	*method_cache;
@@ -1390,6 +1397,10 @@ LOCAL	void	free_cache(cache *c)
 			ne = e->next;
 			free(e);
 		}
+	for (e=c->dead ; e ; e=ne)  {
+		ne = e->dead;
+		free(e);
+	}
 	free(c->table);
 	free(c);
 }
@@ -1532,6 +1543,34 @@ LOCAL	void	cache_add(int row, int col, object generic, object cls, int level, ob
 		method_cache->chains++;
 	CACHE_STORE(method_cache->table[pos], e);
 	method_cache->used++;
+}
+
+/*  Remove a generic's entries from the method cache.  A method added to a
+    class changes what the generic means for that class and its subclasses,
+    which may already be cached.  A reader without the lock may be on a
+    removed element, so it keeps its link and is freed only with its cache.  */
+
+LOCAL	void	cache_forget(object generic)
+{
+	cache	*c;
+	element	*e, **pe;
+	unsigned	pos;
+	int	col;
+
+	ENTERCRITICALSECTION(MC_CS);
+	if (c = method_cache)  {
+		pos = (unsigned) ((GenericFunction_iv_t *) direct_ivs(generic))->cache_idx;
+		for (col=0 ; col != c->cols  &&  pos < c->size ; ++col, ++pos)
+			for (pe=&c->table[pos] ; e = *pe ; )
+				if (e->generic == generic)  {
+					CACHE_STORE(*pe, e->next);
+					e->dead = c->dead;
+					c->dead = e;
+					c->used--;
+				}  else
+					pe = &e->next;
+	}
+	LEAVECRITICALSECTION(MC_CS);
 }
 
 #endif /* !DPP_FASTWIDE */
@@ -3229,6 +3268,17 @@ void	_Dynace_method_changed(object generic)
 {
 #if	DPP_FASTWIDE
 	clear_method_pointers(generic);
+#else
+	USE(generic);
+#endif
+}
+
+LOCAL	void	_Dynace_method_added(object generic)
+{
+#if	DPP_FASTWIDE
+	clear_method_pointers(generic);
+#elif	!defined(NO_CACHE)
+	cache_forget(generic);
 #else
 	USE(generic);
 #endif
