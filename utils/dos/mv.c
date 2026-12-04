@@ -194,12 +194,17 @@ char	*src, *dst;
 int	replace, force;
 {
 	char	tmp[160];
+	unsigned	attr;
 
 	if (!stricmp(src, dst))
 		return 0;
 	if (!rename(src, dst))
 		return 0;
 	if (!replace  ||  errno != EACCES  ||  access(dst, 0))
+		return -1;
+	/*  A directory is never replaced:  it could be renamed aside, but
+	    not removed afterwards.  */
+	if (_dos_getfileattr(dst, &attr)  ||  attr & _A_SUBDIR)
 		return -1;
 	if (!force  &&  access(dst, 2))	/*  read-only  */
 		return -1;
